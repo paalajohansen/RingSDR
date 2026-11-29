@@ -1,0 +1,27 @@
+# Skrur radioen (radiod og eventuelt USB-strømmen til RX-888) av når ingen
+# ring går, og på igjen 10 minutter før neste. Se docs/strom.md.
+#
+#   sudo cp config/ringsdr-power.service /etc/systemd/system/
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now ringsdr-power
+#
+# Kjører som root fordi både systemctl start/stop og uhubctl krever det.
+# Fjern --usb-hub/--usb-port hvis huben ikke kan kutte strømmen per port.
+
+[Unit]
+Description=RingSDR: skru radioen av og på etter ringplanen
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/ringsdr/agent
+ExecStart=/usr/bin/python3 -m ringsdr power --watch --usb-hub 1-1 --usb-port 2
+# Hold radioen på for hånd: sudo touch /run/ringsdr/radio-on (slett fila for å gi styringen tilbake)
+RuntimeDirectory=ringsdr
+RuntimeDirectoryPreserve=yes
+Restart=always
+RestartSec=30
+
+[Install]
+WantedBy=multi-user.target

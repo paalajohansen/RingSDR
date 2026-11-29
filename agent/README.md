@@ -27,6 +27,17 @@ Tid       Frekvens  Modus     Status     Lytt Ring
 
 Ringer utenfor 1–30 MHz, for eksempel på 2 m, hoppes over, fordi RX-888 bare dekker dette området (se `docs/maskinvare.md`). De vises med `nei*` og får ingen egen stream.
 
+## Strømsparing
+
+`python3 -m ringsdr power --watch` skrur radioen av når ingen ring går, og på igjen 10 minutter før neste. Den stopper `radiod@ringsdr-hf` med systemctl og, med `--usb-hub` og `--usb-port`, kutter den USB-strømmen til RX-888 med uhubctl. Radioen står på i 15 minutter etter siste ring og skrus bare av hvis den får stå av i minst 30 minutter.
+
+```bash
+python3 -m ringsdr power                  # vis om radioen skal stå på nå, og hvorfor
+sudo python3 -m ringsdr power --watch --dry-run --usb-hub 1-1 --usb-port 2
+```
+
+Oppsett, systemd-tjeneste og hva du bør sjekke på huben står i `docs/strom.md`.
+
 ## Hvordan API-et brukes
 
 - `GET /today`, `GET /active` og `GET /rings/{id}/{dato}` på `https://ringqso.no/api/v1.php`. Lesing krever ingen nøkkel, så agenten sender aldri `Authorization`.
