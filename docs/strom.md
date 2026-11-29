@@ -13,6 +13,8 @@ USB-strømmen til RX-888 kuttes ikke foreløpig. Det kan legges til senere med u
 | Minste tid av | 30 min | radiod stoppes bare hvis den får stå i minst 30 min før neste oppstart. Ringer som ligger tett, gir ingen av-og-på. |
 | Planen er gammel | 2 timer | Får agenten ikke hentet planen, brukes forrige. Er den eldre enn 2 timer, eller har vi aldri fått noen, går radiod. Bedre å bruke litt strøm enn å miste en ring. |
 
+Planen og statusen kommer fra ringqso.no: dagens ringer hentes hvert 10. minutt, og om de pågår, sjekkes hvert minutt (se `agent/README.md`). Trykker noen start på en ring tidlig, mens radiod står, oppdager agenten det innen et minutt og starter radiod med en gang. Da tar det litt tid før streamen er i gang.
+
 En planlagt ring som har passert starttid uten å bli startet, holder radiod i gang til den blir avsluttet eller dagen er omme, akkurat som for lyttingen. Ringer utenfor 1–30 MHz teller ikke.
 
 Når agenten starter og radiod allerede går, får den vanlig nedetid først. Da stoppes den aldri rett etter en omstart midt i en ring.

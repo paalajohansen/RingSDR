@@ -71,14 +71,19 @@ class ClientTest(unittest.TestCase):
     def setUp(self):
         FakeRingQSO.log.clear()
         self.t = 1000.0
-        self.client = RingQSOClient(self.base, clock=lambda: self.t)
+        self.slept = []
+        self.client = RingQSOClient(self.base, clock=lambda: self.t, sleep=self._sleep)
+
+    def _sleep(self, s):
+        self.slept.append(s)
+        self.t += s
 
     def test_etag_and_throttle(self):
         self.assertEqual(len(self.client.today()), 2)
-        self.t += 1  # under 5 s: ingen ny forespørsel
+        self.t += 59  # under ett minutt: ingen ny forespørsel
         self.client.today()
         self.assertEqual(self.client.requests_sent, 1)
-        self.t += 5  # nå spør vi igjen, med ETag, og får 304
+        self.t += 1  # nå spør vi igjen, med ETag, og får 304
         self.assertEqual(self.client.today(), TODAY)
         self.assertEqual(self.client.requests_sent, 2)
         self.assertEqual(FakeRingQSO.log[-1][1], '"v1"')
@@ -86,7 +91,17 @@ class ClientTest(unittest.TestCase):
 
     def test_refuses_short_interval(self):
         with self.assertRaises(ValueError):
-            RingQSOClient(self.base, min_interval=1)
+            RingQSOClient(self.base, min_interval=59)
+
+    def test_one_request_per_minute_across_addresses(self):
+        self.client.today()
+        self.t += 10
+        self.client.ring_session(12)  # ny adresse: venter resten av minuttet
+        self.assertEqual(self.slept, [50])
+        self.t += 30
+        self.client.today()  # har svar fra før: ingen ny forespørsel og ingen venting
+        self.assertEqual(self.client.requests_sent, 2)
+        self.assertEqual(self.slept, [50])
 
     def test_path_param(self):
         c = RingQSOClient(self.base, use_path_param=True, clock=lambda: self.t)
