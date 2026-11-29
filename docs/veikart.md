@@ -1,8 +1,9 @@
 # Veikart
 
 ## Fase 0: Ett sted, manuelt
-- [ ] RX-888 MkII på Jokerud med beskyttelse og MW-filter
-- [ ] ka9q-radio installert og radiod kjører på 64 MSPS
+- [ ] RX-888 MkII på Jokerud med beskyttelse, MW-filter og 30 MHz lavpass
+- [ ] ka9q-radio installert og radiod kjører på 64,8 MSPS med `config/radiod@ringsdr-hf.conf`
+- [ ] Måle temperaturen på RX-888 over et døgn, med og uten vifte
 - [ ] Verifisere `tune`- og `pcmcat`-syntaks, samplingsrater og byte-rekkefølge
 - [ ] Manuell kjede `pcmcat | ffmpeg → Icecast` for én ring
 - [ ] Icecast bak HTTPS på ringqso.no og `<audio>` på én ringside

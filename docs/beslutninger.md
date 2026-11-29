@@ -10,3 +10,4 @@
 | 6 | 2026-11-29 | **Ingen WireGuard eller VPN** i selve løsningen | Hvert sted henter plan og sender lyd utgående. Det gir ingen åpne porter og ingen kommandoer fra sentralen. |
 | 7 | 2026-11-29 | **Ingen fjernvedlikehold.** Agenten oppdaterer seg selv. | Mottakerplassene eies av andre |
 | 8 | 2026-11-29 | **Docker-image med signert manifest**, oppdatering utenom ringer og automatisk rollback | Oppdateringer skal være trygge, kunne etterprøves og ikke ødelegge noe |
+| 9 | 2026-11-29 | RX-888 dekker bare **1–30 MHz**, med samplingsrate 64,8 MHz og et eksternt 30 MHz lavpassfilter | Alle HF-ringene ligger under 30 MHz, og 2 m tas av en egen mottaker. Halv rate gir mindre varme i RX-888 og omtrent halve CPU-lasten. Se [maskinvare.md](maskinvare.md#samplingsrate-og-varme). |
