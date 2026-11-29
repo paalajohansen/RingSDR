@@ -11,9 +11,9 @@
 - 16-bits direktesamplende SDR. Med full samplingsrate (129,6 MHz) dekker den HF og 6 m i ett vindu på cirka 64 MHz.
 - Støttes offisielt i ka9q-radio.
 - Koster cirka 150 USD.
-- **Vi bruker bare 1–30 MHz.** Alle HF-ringene ligger der, og 2 m tas av en egen mottaker. Derfor kjører vi RX-888 på halv samplingsrate, 64,8 MHz, som dekker 0–32,4 MHz. Oppsettet ligger i [config/radiod@ringsdr-hf.conf](../config/radiod@ringsdr-hf.conf). Se [Samplingsrate og varme](#samplingsrate-og-varme) under.
+- **Vi bruker bare 1–30 MHz.** Alle HF-ringene ligger der. Ringer utenfor 1–30 MHz, for eksempel på 2 m, får ingen egen stream, og agenten hopper over dem. Derfor kjører vi RX-888 på halv samplingsrate, 64,8 MHz, som dekker 0–32,4 MHz. Oppsettet ligger i [config/radiod@ringsdr-hf.conf](../config/radiod@ringsdr-hf.conf). Se [Samplingsrate og varme](#samplingsrate-og-varme) under.
 - **Tidssynk (valgfritt):** Den kan få ekstern klokke på 27 MHz fra en GPSDO, slik HamSCI gjør. Det gir tidsstempler som er nøyaktige ned på samplenivå, og ingen frekvensdrift mellom stedene. Se [voter.md](voter.md).
-- VHF går gjennom en egen tuner (R828D), og da mister du HF samtidig. Bruk en egen mottaker til 2 m.
+- VHF går gjennom en egen tuner (R828D), og da mister du HF samtidig. Vi bruker ikke VHF-inngangen.
 
 ## Samplingsrate og varme
 

@@ -9,7 +9,7 @@
 ## Ansvar
 
 1. Hente ringplanen fra `ringqso.no/api/rings` og lagre den lokalt, slik at stedet fortsetter selv om sentralen er nede.
-2. Stille inn kanaler på sin egen radiod med `tune` før hver ring og stoppe dem etterpå.
+2. Stille inn kanaler på sin egen radiod med `tune` før hver ring og stoppe dem etterpå. Ringer utenfor 1–30 MHz hoppes over, fordi mottakeren ikke dekker dem.
 3. Kode lyden (Opus med tidsstempel) og sende den utgående til voteren.
 4. Sende heartbeat og status.
 5. Oppdatere seg selv på en trygg måte.

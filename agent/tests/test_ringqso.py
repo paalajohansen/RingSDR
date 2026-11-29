@@ -125,6 +125,21 @@ class PlanTest(unittest.TestCase):
         self.assertFalse(parse_session(TODAY[1]).should_listen(datetime(2026, 11, 29, 8, 30, tzinfo=timezone.utc)))
         self.assertTrue(parse_session(SESSION_12).should_listen(datetime(2026, 11, 29, 0, 0, tzinfo=timezone.utc)))
 
+    def test_outside_receiver_range(self):
+        now = datetime(2026, 11, 29, 18, 0, tzinfo=timezone.utc)
+        base = {"id": 30, "name": "2 m-ringen", "date": "2026-11-29", "start_time": "18:00",
+                "start": "2026-11-29T18:00:00+01:00", "mode": "FM", "status": "active"}
+        vhf = parse_session({**base, "freq_mhz": 145.575})
+        self.assertFalse(vhf.in_range)
+        self.assertFalse(vhf.should_listen(now))
+        mw = parse_session({**base, "freq_mhz": 0.9, "mode": "SSB"})
+        self.assertFalse(mw.should_listen(now))
+        for mhz in (1.0, 28.5, 30.0):
+            self.assertTrue(parse_session({**base, "freq_mhz": mhz}).should_listen(now), mhz)
+        text = format_sessions([vhf], now)
+        self.assertIn("nei*", text)
+        self.assertIn("Utenfor 1–30 MHz", text)
+
     def test_format(self):
         text = format_sessions(parse_sessions(TODAY), datetime(2026, 11, 29, 18, 0, tzinfo=timezone.utc))
         self.assertIn("3.650 MHz", text)

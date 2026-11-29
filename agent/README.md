@@ -25,6 +25,8 @@ Tid       Frekvens  Modus     Status     Lytt Ring
 
 «Lytt» betyr at mottakeren skal være stilt inn nå: ringen pågår, eller den er planlagt og starter om 5 minutter eller mindre.
 
+Ringer utenfor 1–30 MHz, for eksempel på 2 m, hoppes over, fordi RX-888 bare dekker dette området (se `docs/maskinvare.md`). De vises med `nei*` og får ingen egen stream.
+
 ## Hvordan API-et brukes
 
 - `GET /today`, `GET /active` og `GET /rings/{id}/{dato}` på `https://ringqso.no/api/v1.php`. Lesing krever ingen nøkkel, så agenten sender aldri `Authorization`.

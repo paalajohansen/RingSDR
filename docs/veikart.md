@@ -13,7 +13,7 @@
 - [ ] Agent v0.1: henter planen og starter og stopper kanaler og strømmer automatisk
 - [ ] Spilleren og «Sender nå» på alle ringsider
 - [ ] Opptak knyttet til loggen (valgfritt)
-- [ ] 2 m FM: egen mottaker og egen instans av radiod
+- [ ] ~~2 m FM: egen mottaker og egen instans av radiod~~ Utsatt. Ringer utenfor 1–30 MHz får foreløpig ingen stream (beslutning 9).
 
 ## Fase 2: Agenten gjort klar for andres maskinvare
 - [ ] Docker-image på GHCR
