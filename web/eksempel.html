@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="no">
+<meta charset="utf-8">
+<title>RingSDR – spiller med lav forsinkelse</title>
+<!-- Eksempel på ringsiden. Strømmen må hentes fra samme domene
+     (/stream/ via nginx), ellers stopper nettleseren fetch() uten CORS. -->
+<button id="lytt">▶ Lytt</button>
+<span id="status"></span>
+<audio id="lyd"></audio>
+<script src="ringsdr-spiller.js"></script>
+<script>
+  var knapp = document.getElementById("lytt");
+  var status = document.getElementById("status");
+  var spiller = new RingSDRSpiller(document.getElementById("lyd"), "/stream/ring-12.mp3", {
+    onstatus: function (s) { status.textContent = s; }
+  });
+  var spiller_paa = false;
+  knapp.onclick = function () {
+    if (spiller_paa) { spiller.stopp(); knapp.textContent = "▶ Lytt"; }
+    else { spiller.start(); knapp.textContent = "■ Stopp"; }
+    spiller_paa = !spiller_paa;
+  };
+  setInterval(function () {
+    if (spiller_paa) status.textContent = "spiller, " + spiller.etterslep().toFixed(1) + " s i bufferen";
+  }, 1000);
+</script>
+</html>

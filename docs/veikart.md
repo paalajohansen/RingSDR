@@ -7,7 +7,8 @@
 - [ ] Verifisere `tune`- og `pcmcat`-syntaks, samplingsrater og byte-rekkefølge
 - [ ] Teste `ringsdr power`: hvor lang tid tar en kald start av radiod, og hvor mye kaldere blir RX-888 når radiod står?
 - [ ] Manuell kjede `pcmcat | ffmpeg → Icecast` for én ring
-- [ ] Icecast bak HTTPS på ringqso.no og `<audio>` på én ringside
+- [ ] Icecast bak HTTPS på ringqso.no med `config/icecast-ringsdr.xml` og `config/nginx-stream.conf`, og `web/ringsdr-spiller.js` på én ringside
+- [ ] Måle forsinkelsen fra båndet til nettleseren på PC og mobil (mål: cirka 3 s) og prøve `speechnorm` med øret
 
 ## Fase 1: Automatisk på ett sted
 - [ ] `GET /api/rings` på ringqso.no
