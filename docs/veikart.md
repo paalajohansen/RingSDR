@@ -5,7 +5,7 @@
 - [ ] ka9q-radio installert og radiod kjører på 64,8 MSPS med `config/radiod@ringsdr-hf.conf`
 - [ ] Måle temperaturen på RX-888 over et døgn, med og uten vifte
 - [ ] Verifisere `tune`- og `pcmcat`-syntaks, samplingsrater og byte-rekkefølge
-- [ ] Teste `ringsdr power` med uhubctl: hvilken hub, og hvor lang tid tar en kald start av RX-888 og radiod?
+- [ ] Teste `ringsdr power`: hvor lang tid tar en kald start av radiod, og hvor mye kaldere blir RX-888 når radiod står?
 - [ ] Manuell kjede `pcmcat | ffmpeg → Icecast` for én ring
 - [ ] Icecast bak HTTPS på ringqso.no og `<audio>` på én ringside
 

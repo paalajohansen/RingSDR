@@ -76,8 +76,6 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--dry-run", action="store_true", help="bare logg hva som ville skjedd")
     p.add_argument("--interval", type=float, default=60.0, help="sekunder mellom hver runde (60)")
     p.add_argument("--service", default="radiod@ringsdr-hf")
-    p.add_argument("--usb-hub", help="uhubctl -l: huben RX-888 står i, f.eks. 1-1")
-    p.add_argument("--usb-port", help="uhubctl -p: porten på huben, f.eks. 2")
     p.add_argument("--warmup", type=float, default=10, help="minutter før start radioen skrus på (10)")
     p.add_argument("--linger", type=float, default=15, help="minutter radioen står på etter siste ring (15)")
     p.add_argument("--min-off", type=float, default=30, help="skru bare av hvis den får stå av minst så mange minutter (30)")
@@ -126,9 +124,6 @@ def main(argv: list[str] | None = None) -> int:
 
 def power_main(args: argparse.Namespace) -> int:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
-    if bool(args.usb_hub) != bool(args.usb_port):
-        print("--usb-hub og --usb-port må brukes sammen", file=sys.stderr)
-        return 2
     policy = PowerPolicy(
         warmup=timedelta(minutes=args.warmup),
         linger=timedelta(minutes=args.linger),
@@ -141,7 +136,7 @@ def power_main(args: argparse.Namespace) -> int:
     interval = max(args.interval, MIN_INTERVAL_S)
     client = RingQSOClient(args.base_url, use_path_param=args.path_param, min_interval=interval)
     ctl = PowerController(
-        radio=Radio(service=args.service, usb_hub=args.usb_hub, usb_port=args.usb_port),
+        radio=Radio(service=args.service),
         policy=policy,
         dry_run=args.dry_run or not (args.watch or args.apply),
         hold_file=Path(args.hold_file) if args.hold_file else None,

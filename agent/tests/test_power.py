@@ -88,7 +88,7 @@ class FakeRadio(Radio):
 
 class ControllerTest(unittest.TestCase):
     def test_full_day(self):
-        radio = FakeRadio(on=True, usb_hub="1-1", usb_port="2")
+        radio = FakeRadio(on=True)
         ctl = PowerController(radio=radio)
         sessions = [ring(1, "19:00")]
         ctl.update_plan(sessions, at("12:00"))
@@ -96,13 +96,11 @@ class ControllerTest(unittest.TestCase):
         self.assertTrue(ctl.step(at("12:00")).on)
         self.assertFalse(ctl.step(at("12:15")).on)
         self.assertFalse(radio.state["on"])
-        self.assertIn("uhubctl -l 1-1 -p 2 -a off -r 10", radio.cmds)
-        self.assertLess(radio.cmds.index("systemctl stop radiod@ringsdr-hf"),
-                        radio.cmds.index("uhubctl -l 1-1 -p 2 -a off -r 10"))
+        self.assertIn("systemctl stop radiod@ringsdr-hf", radio.cmds)
         radio.cmds.clear()
         ctl.update_plan(sessions, at("18:50"))
         self.assertTrue(ctl.step(at("18:50")).on)
-        self.assertEqual(radio.cmds[:2], ["uhubctl -l 1-1 -p 2 -a on", "systemctl start radiod@ringsdr-hf"])
+        self.assertEqual(radio.cmds[0], "systemctl start radiod@ringsdr-hf")
         ctl.update_plan([ring(1, "19:00", "active")], at("19:05"))
         ctl.step(at("19:05"))
         ctl.update_plan([ring(1, "19:00", "active")], at("20:00"))
@@ -111,14 +109,6 @@ class ControllerTest(unittest.TestCase):
         self.assertTrue(ctl.step(at("20:10")).on)
         self.assertFalse(ctl.step(at("20:16")).on)
         self.assertFalse(radio.state["on"])
-
-    def test_no_usb_control_only_systemctl(self):
-        radio = FakeRadio(on=False)
-        ctl = PowerController(radio=radio)
-        ctl.update_plan([ring(1, "19:00")], at("18:55"))
-        ctl.step(at("18:55"))
-        self.assertFalse(any(c.startswith("uhubctl") for c in radio.cmds))
-        self.assertTrue(radio.state["on"])
 
     def test_safe_without_plan_or_stale_plan(self):
         radio = FakeRadio(on=False)
@@ -148,10 +138,10 @@ class ControllerTest(unittest.TestCase):
         self.assertEqual(radio.cmds, ["systemctl is-active --quiet radiod@ringsdr-hf"])
 
     def test_missing_rx888_is_reported(self):
-        radio = FakeRadio(on=False, usb=False, usb_hub="1-1", usb_port="2")
+        radio = FakeRadio(on=False, usb=False)
         t = iter(range(0, 1000))
         radio.monotonic = lambda: next(t)
-        with self.assertLogs("ringsdr.power", "ERROR"):
+        with self.assertLogs("ringsdr.power", "WARNING"):
             self.assertFalse(radio.power_on())
 
 

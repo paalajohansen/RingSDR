@@ -11,7 +11,7 @@
 1. Hente ringplanen fra `ringqso.no/api/rings` og lagre den lokalt, slik at stedet fortsetter selv om sentralen er nede.
 2. Stille inn kanaler på sin egen radiod med `tune` før hver ring og stoppe dem etterpå. Ringer utenfor 1–30 MHz hoppes over, fordi mottakeren ikke dekker dem.
 3. Kode lyden (Opus med tidsstempel) og sende den utgående til voteren.
-4. Skru radioen av når ingen ring går, og på igjen i god tid før neste. Se [strom.md](strom.md).
+4. Stoppe radiod når ingen ring går, og starte den igjen i god tid før neste. Se [strom.md](strom.md).
 5. Sende heartbeat og status.
 6. Oppdatere seg selv på en trygg måte.
 

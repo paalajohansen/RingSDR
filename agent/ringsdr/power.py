@@ -1,7 +1,8 @@
 """Skru radioen av når ingen ring går, og på igjen i god tid før neste.
 
-«Radioen» er radiod (systemd-tjenesten ``radiod@ringsdr-hf``) og, hvis USB-
-huben støtter det, strømmen til RX-888 over USB med ``uhubctl``.
+«Radioen» er radiod (systemd-tjenesten ``radiod@ringsdr-hf``). Når radiod
+står, går det ingen datastrøm fra RX-888, og både den og PC-en blir kjøligere.
+USB-strømmen til RX-888 kuttes ikke.
 
 Reglene (se docs/strom.md):
 
@@ -146,43 +147,26 @@ def rx888_state(sysfs: Path = Path("/sys/bus/usb/devices")) -> Optional[str]:
 
 @dataclass
 class Radio:
-    """Starter og stopper radiod og eventuelt USB-strømmen til RX-888.
+    """Starter og stopper radiod.
 
-    Rekkefølgen er viktig: Strøm på USB, vent til RX-888 dukker opp, start
-    radiod (som laster fastvaren), vent til RX-888 melder at fastvaren kjører.
-    Av: stopp radiod først, så strømmen.
+    Etter start venter vi til RX-888 melder at fastvaren kjører (``00f1``),
+    så vi vet at radioen faktisk er klar.
     """
 
     service: str = "radiod@ringsdr-hf"
-    usb_hub: Optional[str] = None  # uhubctl -l, f.eks. "1-1"
-    usb_port: Optional[str] = None  # uhubctl -p, f.eks. "2"
-    enum_timeout: float = 30.0  # sekunder til RX-888 er på USB etter strøm på
     firmware_timeout: float = 60.0  # sekunder til fastvaren er lastet
     run: Runner = run_command
     usb_state: Callable[[], Optional[str]] = rx888_state
     sleep: Callable[[float], None] = time.sleep
     monotonic: Callable[[], float] = time.monotonic
 
-    @property
-    def controls_usb(self) -> bool:
-        return bool(self.usb_hub and self.usb_port)
-
     def is_on(self) -> bool:
         return self.run(["systemctl", "is-active", "--quiet", self.service]) == 0
 
-    def _uhubctl(self, action: str) -> bool:
-        cmd = ["uhubctl", "-l", str(self.usb_hub), "-p", str(self.usb_port), "-a", action]
-        if action == "off":
-            cmd += ["-r", "10"]  # noen huber trenger flere forsøk før strømmen faktisk går
-        ok = self.run(cmd) == 0
-        if not ok:
-            log.error("uhubctl klarte ikke å skru %s port %s på hub %s", action, self.usb_port, self.usb_hub)
-        return ok
-
-    def _wait_usb(self, want: Sequence[str], timeout: float) -> bool:
-        deadline = self.monotonic() + timeout
+    def _wait_firmware(self) -> bool:
+        deadline = self.monotonic() + self.firmware_timeout
         while True:
-            if self.usb_state() in want:
+            if self.usb_state() == "running":
                 return True
             if self.monotonic() >= deadline:
                 return False
@@ -190,28 +174,21 @@ class Radio:
 
     def power_on(self) -> bool:
         t0 = self.monotonic()
-        if self.controls_usb:
-            self._uhubctl("on")
-            if not self._wait_usb(("bootloader", "running"), self.enum_timeout):
-                log.error("RX-888 dukket ikke opp på USB innen %.0f s etter strøm på", self.enum_timeout)
         if self.run(["systemctl", "start", self.service]) != 0:
             log.error("klarte ikke å starte %s", self.service)
             return False
-        if not self._wait_usb(("running",), self.firmware_timeout):
+        if not self._wait_firmware():
             log.warning("RX-888 melder ikke at fastvaren kjører etter %.0f s", self.firmware_timeout)
             return False
         log.info("radioen er på (%.0f s)", self.monotonic() - t0)
         return True
 
     def power_off(self) -> bool:
-        ok = self.run(["systemctl", "stop", self.service]) == 0
-        if not ok:
+        if self.run(["systemctl", "stop", self.service]) != 0:
             log.error("klarte ikke å stoppe %s", self.service)
-        if self.controls_usb:
-            ok = self._uhubctl("off") and ok
-        if ok:
-            log.info("radioen er av")
-        return ok
+            return False
+        log.info("radioen er av")
+        return True
 
 
 # --- Styring over tid ---------------------------------------------------
