@@ -1,0 +1,12 @@
+# Beslutningslogg
+
+| # | Dato | Beslutning | Begrunnelse |
+|---|---|---|---|
+| 1 | 2026-11-29 | Bruke **RX-888 MkII** som standardmottaker | Den dekker hele HF i ett vindu, støttes offisielt i ka9q-radio og koster lite |
+| 2 | 2026-11-29 | Bruke **ka9q-radio** direkte i stedet for UberSDR | Kanaler kan opprettes dynamisk via kontrollprotokollen, og den er dokumentert. UberSDR sitt API er ikke dokumentert. UberSDR kan fortsatt være en grei måte for eierne å utforske selv. |
+| 3 | 2026-11-29 | SDRplay bare som alternativ eller til 2 m | Den har ingen offisiell støtte i ka9q-radio og ser bare cirka 10 MHz om gangen |
+| 4 | 2026-11-29 | **Icecast** for distribusjon av lyd, med MP3 som standardformat | Det er enkelt, skalerer godt og spilles av overalt. Forsinkelsen er akseptabel for lyttere. |
+| 5 | 2026-11-29 | **Velge eller vekte** mottaker. Ikke summere signalene. | HF-veiene er usammenhengende i fase, og SSB har ingen bærebølge. Se [voter.md](voter.md). |
+| 6 | 2026-11-29 | **Ingen WireGuard eller VPN** i selve løsningen | Hvert sted henter plan og sender lyd utgående. Det gir ingen åpne porter og ingen kommandoer fra sentralen. |
+| 7 | 2026-11-29 | **Ingen fjernvedlikehold.** Agenten oppdaterer seg selv. | Mottakerplassene eies av andre |
+| 8 | 2026-11-29 | **Docker-image med signert manifest**, oppdatering utenom ringer og automatisk rollback | Oppdateringer skal være trygge, kunne etterprøves og ikke ødelegge noe |

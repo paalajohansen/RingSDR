@@ -1,0 +1,37 @@
+# Veikart
+
+## Fase 0: Ett sted, manuelt
+- [ ] RX-888 MkII på Jokerud med beskyttelse og MW-filter
+- [ ] ka9q-radio installert og radiod kjører på 64 MSPS
+- [ ] Verifisere `tune`- og `pcmcat`-syntaks, samplingsrater og byte-rekkefølge
+- [ ] Manuell kjede `pcmcat | ffmpeg → Icecast` for én ring
+- [ ] Icecast bak HTTPS på ringqso.no og `<audio>` på én ringside
+
+## Fase 1: Automatisk på ett sted
+- [ ] `GET /api/rings` på ringqso.no
+- [ ] Agent v0.1: henter planen og starter og stopper kanaler og strømmer automatisk
+- [ ] Spilleren og «Sender nå» på alle ringsider
+- [ ] Opptak knyttet til loggen (valgfritt)
+- [ ] 2 m FM: egen mottaker og egen instans av radiod
+
+## Fase 2: Agenten gjort klar for andres maskinvare
+- [ ] Docker-image på GHCR
+- [ ] Signert release-manifest og signaturkontroll i agenten
+- [ ] Oppdatering bare utenom ringer, helsesjekk og rollback
+- [ ] Heartbeat og statusside
+- [ ] Installasjonsskript og dokumentasjon for eierne
+
+## Fase 3: Flere steder
+- [ ] Rekruttere 2–4 mottakerplasser (NRRL-grupper og klubber)
+- [ ] Én strøm per sted og manuelt valg på ringsiden
+- [ ] Voter v1: tidsjustering, valg etter SNR og crossfade
+- [ ] (Valgfritt) GPSDO på stedene
+
+## Åpne spørsmål
+- Hvilken transport fra agenten til voteren: SRT eller RTP/UDP?
+- Kilde for SNR: statusen fra radiod eller beregning fra lyden?
+- Rotasjon av signeringsnøkkelen hvis den blir kompromittert
+- Personvern: Hvordan skal deltakerne i en ring informeres når den strømmes eller tas opp, og skal en ring kunne reservere seg?
+- Lisens for koden. ka9q-radio er GPL-3.0, så vi må se på hva det betyr når den pakkes i vårt image.
+- Standardmaskin: N100 mini-PC eller Raspberry Pi 5? Det må testes.
+- Hvordan modus (LSB/USB) og sluttid skal lagres på ringqso.no. Se [api.md](api.md).
