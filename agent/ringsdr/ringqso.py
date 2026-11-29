@@ -4,8 +4,9 @@ Klienten følger reglene i API-et:
 
 * Hvert GET-svar har en ETag. Klienten husker den per adresse og sender den
   tilbake i If-None-Match. Får vi 304, brukes forrige svar.
-* Samme adresse spørres aldri oftere enn hvert 5. sekund. Spør man oftere,
-  får man forrige svar fra minnet uten at det sendes noen forespørsel.
+* API-et spørres aldri oftere enn én gang i minuttet, uansett adresse.
+  Spør man samme adresse oftere, får man forrige svar fra minnet. Spør man en
+  ny adresse for tidlig, venter klienten til minuttet er gått.
 * Lesing krever ingen nøkkel, så klienten sender aldri Authorization.
 """
 
@@ -21,7 +22,7 @@ from dataclasses import dataclass
 from typing import Any, Callable, Optional
 
 DEFAULT_BASE_URL = "https://ringqso.no/api/v1.php"
-MIN_INTERVAL_S = 5.0
+MIN_INTERVAL_S = 60.0  # minste tid mellom to forespørsler mot API-et, uansett adresse
 USER_AGENT = "RingSDR-agent/0.1 (+https://github.com/paalajohansen/ringsdr)"
 
 
@@ -43,7 +44,7 @@ class _CacheEntry:
 
 
 class RingQSOClient:
-    """Leser ringer fra ringqso.no med ETag og minst 5 s mellom forespørsler.
+    """Leser ringer fra ringqso.no med ETag og minst 60 s mellom forespørsler.
 
     ``use_path_param=True`` bruker ``v1.php?path=...`` i stedet for
     ``v1.php/...``, for miljøer som ikke kan sende stier etter filnavnet.
@@ -57,15 +58,18 @@ class RingQSOClient:
         timeout: float = 10.0,
         use_path_param: bool = False,
         clock: Callable[[], float] = time.monotonic,
+        sleep: Callable[[float], None] = time.sleep,
         opener: Optional[urllib.request.OpenerDirector] = None,
     ):
         if min_interval < MIN_INTERVAL_S:
-            raise ValueError("API-et skal ikke spørres oftere enn hvert 5. sekund")
+            raise ValueError("API-et skal ikke spørres oftere enn én gang i minuttet")
         self.base_url = base_url.rstrip("/")
         self.min_interval = min_interval
         self.timeout = timeout
         self.use_path_param = use_path_param
         self._clock = clock
+        self._sleep = sleep
+        self._last_request: Optional[float] = None  # monotonic tid for siste forespørsel, uansett adresse
         self._opener = opener or urllib.request.build_opener()
         self._cache: dict[str, _CacheEntry] = {}
         self._lock = threading.Lock()
@@ -106,6 +110,12 @@ class RingQSOClient:
             now = self._clock()
             if entry and now - entry.fetched_at < self.min_interval:
                 return entry.data
+            if self._last_request is not None and now - self._last_request < self.min_interval:
+                if entry:
+                    return entry.data  # forrige svar er godt nok til neste runde
+                self._sleep(self.min_interval - (now - self._last_request))
+                now = self._clock()
+            self._last_request = now
 
             req = urllib.request.Request(url, method="GET")
             req.add_header("Accept", "application/json")

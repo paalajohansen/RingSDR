@@ -37,6 +37,7 @@ ringqso.no vet allerede når hver ring går, på hvilken frekvens og i hvilken m
 | [docs/lydstrom.md](docs/lydstrom.md) | Lydkjeden fra radiod via koding og Icecast til nettleseren |
 | [docs/voter.md](docs/voter.md) | Synkronisering av flere mottakere og valg av beste signal |
 | [docs/agent.md](docs/agent.md) | Programvaren på hver mottakerplass: selvoppdatering, sikkerhet, heartbeat |
+| [docs/strom.md](docs/strom.md) | Strømsparing: radiod står når ingen ring går |
 | [docs/api.md](docs/api.md) | Utkast til API-endepunkter på ringqso.no |
 | [docs/beslutninger.md](docs/beslutninger.md) | Logg over beslutninger med begrunnelse |
 | [docs/veikart.md](docs/veikart.md) | Faser, åpne spørsmål og ting som må verifiseres |
