@@ -33,6 +33,7 @@ ringqso.no vet allerede når hver ring går, på hvilken frekvens og i hvilken m
 |---|---|
 | [docs/arkitektur.md](docs/arkitektur.md) | Oversikt over hele systemet og hvordan delene henger sammen |
 | [docs/maskinvare.md](docs/maskinvare.md) | Valg av mottaker (RX-888, SDRplay, KiwiSDR) og beskyttelse av mottakeren |
+| [config/radiod@ringsdr-hf.conf](config/radiod@ringsdr-hf.conf) | radiod-oppsett for RX-888 på 1–30 MHz |
 | [docs/lydstrom.md](docs/lydstrom.md) | Lydkjeden fra radiod via koding og Icecast til nettleseren |
 | [docs/voter.md](docs/voter.md) | Synkronisering av flere mottakere og valg av beste signal |
 | [docs/agent.md](docs/agent.md) | Programvaren på hver mottakerplass: selvoppdatering, sikkerhet, heartbeat |

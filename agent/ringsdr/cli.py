@@ -26,9 +26,11 @@ def format_sessions(sessions: list[RingSession], now: datetime) -> str:
     for s in sessions:
         freq = f"{s.freq_hz / 1e6:.3f} MHz" if s.freq_hz else "?"
         mode = s.mode + (f" ({s.radiod_mode})" if s.radiod_mode and s.radiod_mode != s.mode.lower() else "")
-        listen = "ja" if s.should_listen(now) else ""
+        listen = "ja" if s.should_listen(now) else ("nei*" if s.freq_hz and not s.in_range else "")
         status = STATUS_NO.get(s.status, s.status)
         lines.append(f"{s.start_time:<6}{freq:>12}  {mode:<10}{status:<11}{listen:<5}{s.name} (#{s.ring_id})")
+    if any(s.freq_hz and not s.in_range for s in sessions):
+        lines.append("* Utenfor 1–30 MHz. Mottakeren dekker ikke frekvensen, så ringen får ingen stream.")
     return "\n".join(lines)
 
 

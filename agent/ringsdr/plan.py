@@ -13,6 +13,10 @@ from typing import Any, Optional
 # Hvor lenge før starttid agenten skal stille inn mottakeren (se arkitektur.md).
 PRE_ROLL = timedelta(minutes=5)
 
+# RX-888 dekker bare 1–30 MHz (se maskinvare.md). Ringer utenfor dette
+# området får ingen egen stream.
+RECEIVER_RANGE_HZ = (1_000_000, 30_000_000)
+
 # 60 m-kanalene brukes med USB, selv om båndet ligger under 10 MHz.
 _BAND_60M_HZ = (5_250_000, 5_450_000)
 
@@ -32,15 +36,21 @@ class RingSession:
     def radiod_mode(self) -> Optional[str]:
         return radiod_mode(self.mode, self.freq_hz)
 
+    @property
+    def in_range(self) -> bool:
+        """Ligger ringen innenfor det mottakeren dekker (1–30 MHz)?"""
+        lo, hi = RECEIVER_RANGE_HZ
+        return self.freq_hz is not None and lo <= self.freq_hz <= hi
+
     def should_listen(self, now: datetime) -> bool:
         """Skal mottakeren være stilt inn på denne ringen nå?
 
         Ja når ringen pågår, og fra 5 minutter før starttid for en planlagt
         ring. Nei når den er avsluttet. Det finnes ingen sluttid i API-et, så
         en planlagt ring som ikke er startet, lyttes på til den blir avsluttet
-        eller dagen er omme.
+        eller dagen er omme. Ringer utenfor 1–30 MHz lyttes det aldri på.
         """
-        if self.freq_hz is None or self.status == "ended":
+        if not self.in_range or self.status == "ended":
             return False
         if self.status == "active":
             return True

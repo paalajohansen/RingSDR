@@ -4,7 +4,7 @@
 
 | Komponent | Hvor den kjører | Ansvar |
 |---|---|---|
-| **SDR-mottaker** | Mottakerplass | Direktesampler hele HF-spekteret (RX-888 MkII). Se [maskinvare.md](maskinvare.md). |
+| **SDR-mottaker** | Mottakerplass | Direktesampler 1–30 MHz (RX-888 MkII på 64,8 MHz). Se [maskinvare.md](maskinvare.md). |
 | **radiod** (ka9q-radio) | Mottakerplass | Lager virtuelle mottakere (kanaler) inne i det samplede spekteret og sender PCM som RTP-multicast på LAN |
 | **RingSDR-agent** | Mottakerplass (Docker) | Henter ringplanen, stiller inn kanaler lokalt, koder lyden og sender den ut, sender heartbeat og oppdaterer seg selv. Se [agent.md](agent.md). |
 | **ringqso.no API** | Sentral | Ringplan, signert release-manifest, mottak av heartbeat. Se [api.md](api.md). |
