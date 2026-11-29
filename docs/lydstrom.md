@@ -24,15 +24,20 @@ pcmcat -2 hf.local 3686000 > ring.pcm
 
 ## 2. Direkte til Icecast (fase 1, ett sted, uten voter)
 
+Kommandoen ligger i [scripts/ring-til-icecast.sh](../scripts/ring-til-icecast.sh):
+
 ```bash
 pcmcat -2 hf.local 3686000 \
- | ffmpeg -f s16le -ar 12000 -ac 1 -i - \
-   -af "highpass=f=200,lowpass=f=2800,loudnorm" \
-   -c:a libmp3lame -b:a 48k -ar 22050 -content_type audio/mpeg \
+ | ffmpeg -fflags +nobuffer -probesize 32 -analyzeduration 0 \
+   -f s16le -ar 12000 -ac 1 -i - \
+   -af "highpass=f=200,lowpass=f=2800,speechnorm=e=6.25:r=0.00001:l=1" \
+   -c:a libmp3lame -b:a 48k -ar 22050 -flush_packets 1 \
+   -content_type audio/mpeg -f mp3 \
    icecast://source:PASSORD@ringqso.no:8000/ring-12.mp3
 ```
 
-- `loudnorm` jevner ut volumet mellom sterke og svake stasjoner, og det betyr mye på SSB.
+- `speechnorm` jevner ut volumet mellom sterke og svake stasjoner, og det betyr mye på SSB. Vi brukte `loudnorm` før, men den legger til 3 sekunder forsinkelse.
+- `-flush_packets 1` og flaggene før `-f s16le` holder forsinkelsen i ffmpeg på cirka 0,2 s. Se [forsinkelse.md](forsinkelse.md).
 - Vi bruker MP3 fordi det spilles av overalt, også på eldre iPhones. Opus kan legges til som et ekstra mountpoint.
 - Vil vi ta opp ringen, kan `-f tee` skrive til fil samtidig.
 
@@ -46,15 +51,24 @@ pcmcat -2 hf.local 3686000 \
 
 ## 4. Icecast
 
-- Icecast2 på samme server som ringqso.no, eller på en egen server, bak HTTPS-proxy (`ringqso.no/stream/…` → `localhost:8000`).
+- Icecast2 på samme server som ringqso.no, eller på en egen server, bak HTTPS-proxy (`ringqso.no/stream/…` → `localhost:8000`). Proxyen må ha `proxy_buffering off`. Se [config/nginx-stream.conf](../config/nginx-stream.conf).
+- `burst-size` må ned fra 65535 til 8192 byte, ellers ligger nye lyttere 11 sekunder bak. Se [config/icecast-ringsdr.xml](../config/icecast-ringsdr.xml).
 - Ett mountpoint per ring: `ring-<ring-id>.mp3`.
 - Vi kan i tillegg ha et mountpoint per mottakerplass, `ring-<id>-<sted>.mp3`, slik at lytterne kan velge sted manuelt.
 - `status-json.xsl` viser aktive mountpoints og antall lyttere, og ringsiden bruker den.
 
 ## 5. Ringsiden
 
+Vi bruker vår egen spiller, [web/ringsdr-spiller.js](../web/ringsdr-spiller.js), i stedet for en vanlig `<audio src>`. Den holder lytteren under 1 sekund bak det Icecast sender. En vanlig `<audio>` ligger 5–6 sekunder bak, også med lav `burst-size`.
+
 ```html
-<audio controls preload="none" src="/stream/ring-12.mp3"></audio>
+<button id="lytt">▶ Lytt</button>
+<audio id="lyd"></audio>
+<script src="/js/ringsdr-spiller.js"></script>
+<script>
+  const spiller = new RingSDRSpiller(document.getElementById("lyd"), "/stream/ring-12.mp3");
+  document.getElementById("lytt").onclick = () => spiller.start();
+</script>
 ```
 
 - Spilleren skjules når mountpointet ikke er aktivt.
@@ -62,5 +76,5 @@ pcmcat -2 hf.local 3686000 \
 
 ## Forsinkelse og båndbredde
 
-- Icecast gir 3–10 s forsinkelse. Det er greit for lyttere, men ikke for å lytte og svare i sanntid. Til det trengs WebRTC.
+- Målet er cirka 3 s med Icecast. Lokalt har vi målt under 1,2 s med alle grepene i [forsinkelse.md](forsinkelse.md), mot 13,7 s med oppsettet vi hadde før. Lytte og svare i sanntid krever fortsatt WebRTC, og det gjør vi ikke nå.
 - Med MP3 på 48 kbit/s gir 100 lyttere cirka 5 Mbit/s fra serveren.

@@ -32,7 +32,7 @@
 
 ## Forsinkelse
 
-Icecast gir 3–10 sekunders forsinkelse, og voteren legger til under 1 sekund. Det er greit for lyttere. Skal noen lytte og svare i sanntid, trengs WebRTC (for eksempel mediamtx eller Janus). Det er utenfor det vi skal gjøre nå.
+Målet er cirka 3 sekunder med Icecast. Det krever lav `burst-size` i Icecast, riktige flagg i ffmpeg, ingen buffring i nginx og vår egen spiller på ringsiden. Lokalt har vi målt under 1,2 sekunder. Voteren legger til 0,3–0,5 sekunder. Se [forsinkelse.md](forsinkelse.md). Skal noen lytte og svare i sanntid, trengs WebRTC (for eksempel mediamtx eller Janus). Det er utenfor det vi skal gjøre nå.
 
 ## Båndbredde
 

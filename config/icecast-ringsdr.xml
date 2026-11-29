@@ -1,0 +1,31 @@
+<!--
+  Utdrag til /etc/icecast2/icecast.xml for RingSDR med lav forsinkelse.
+  Lim inn <limits> og <mount type="default"> i den eksisterende filen
+  (passord, <listen-socket> og <paths> beholdes som de er).
+
+  Testet med Icecast 2.4.4. Se docs/forsinkelse.md for målinger.
+-->
+<icecast>
+  <limits>
+    <clients>500</clients>
+    <sources>20</sources>
+    <!-- Standard er 65535 byte. På 48 kbit/s MP3 er det cirka 11 sekunder
+         lyd som sendes på én gang til hver ny lytter, og <audio> begynner
+         å spille fra starten av det. Det var den største kilden til
+         forsinkelse. -->
+    <burst-size>8192</burst-size>
+    <!-- Hvor langt (i byte) en lytter kan ligge bak før Icecast kobler den
+         fra. Standard er 512 KB, altså nesten halvannet minutt på 48 kbit/s.
+         128 KB er cirka 22 sekunder. Spilleren kobler til igjen selv. -->
+    <queue-size>131072</queue-size>
+    <client-timeout>30</client-timeout>
+    <header-timeout>15</header-timeout>
+    <source-timeout>10</source-timeout>
+  </limits>
+
+  <!-- Gjelder alle mountpoints (ring-12.mp3, ring-12-jokerud.mp3 osv.). -->
+  <mount type="default">
+    <burst-size>8192</burst-size>
+    <queue-size>131072</queue-size>
+  </mount>
+</icecast>

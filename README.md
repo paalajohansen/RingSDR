@@ -35,6 +35,8 @@ ringqso.no vet allerede når hver ring går, på hvilken frekvens og i hvilken m
 | [docs/maskinvare.md](docs/maskinvare.md) | Valg av mottaker (RX-888, SDRplay, KiwiSDR) og beskyttelse av mottakeren |
 | [config/radiod@ringsdr-hf.conf](config/radiod@ringsdr-hf.conf) | radiod-oppsett for RX-888 på 1–30 MHz |
 | [docs/lydstrom.md](docs/lydstrom.md) | Lydkjeden fra radiod via koding og Icecast til nettleseren |
+| [docs/forsinkelse.md](docs/forsinkelse.md) | Hvordan vi får forsinkelsen ned mot 3 sekunder med Icecast, med målinger |
+| [web/ringsdr-spiller.js](web/ringsdr-spiller.js) | Spiller med lav forsinkelse til ringsiden |
 | [docs/voter.md](docs/voter.md) | Synkronisering av flere mottakere og valg av beste signal |
 | [docs/agent.md](docs/agent.md) | Programvaren på hver mottakerplass: selvoppdatering, sikkerhet, heartbeat |
 | [docs/strom.md](docs/strom.md) | Strømsparing: radiod står når ingen ring går |

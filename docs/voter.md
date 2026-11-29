@@ -15,7 +15,7 @@ Hver deltaker i en ring står sterkt et eller annet sted i landet. Med mottakere
 
 ## Algoritme
 
-1. Ta imot Opus-strømmer med tidsstempel fra alle stedene, med jitterbuffer på 0,5–1 s.
+1. Ta imot Opus-strømmer med tidsstempel fra alle stedene, med jitterbuffer på 0,3–0,5 s, slik at vi holder oss under 3 sekunder totalt (se [forsinkelse.md](forsinkelse.md)).
 2. **Grovjustering** etter tidsstemplene.
 3. **Finjustering** med krysskorrelasjon av lyden, til innen cirka 1 ms. Forskjellen i veilengde gir noen få ms.
 4. **SNR per ramme** (20–100 ms) per sted. ka9q-radio rapporterer SNR og basebåndeffekt per kanal i statusstrømmen. Alternativt kan SNR beregnes fra lyden.
