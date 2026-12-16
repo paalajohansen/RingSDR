@@ -274,7 +274,7 @@ class WsprnetUploader:
         if not _CALL.match(self.call):
             raise ValueError(f"ugyldig kallesignal: {self.call!r}")
         if not _GRID4.match(self.grid):
-            raise ValueError(f"ugyldig lokator: {self.grid!r} (4 eller 6 tegn, f.eks. JO59jw)")
+            raise ValueError(f"ugyldig lokator: {self.grid!r} (4 eller 6 tegn, f.eks. AB12cd)")
 
     def upload(self, spots: list[Spot]) -> tuple[int, int]:
         """Last opp spottene. Gir (lagt til, lest) fra svaret til wsprnet.

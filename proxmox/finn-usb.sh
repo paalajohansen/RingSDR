@@ -60,7 +60,8 @@ for dev in /sys/bus/pci/devices/*; do
             04b4:00f1) merk="  <-- RX-888 (fastvare lastet)"; rx888=1 ;;
             04b4:00f3) merk="  <-- RX-888 (bootloader, venter på fastvare)"; rx888=1 ;;
         esac
-        if [ -n "$merk" ] && [ "${fart%%.*}" -lt 5000 ] 2>/dev/null; then
+        # I bootloader-modus er 480 Mbit/s normalt. Først med fastvare skal den være på 5000.
+        if [ "$id" = 04b4:00f1 ] && [ "${fart%%.*}" -lt 5000 ] 2>/dev/null; then
             merk="$merk  OBS: bare $fart Mbit/s, bruk en USB3-port og -kabel"
         fi
         echo "    USB $id ${fart} Mbit/s  $prod$merk"

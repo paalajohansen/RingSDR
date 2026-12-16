@@ -72,6 +72,8 @@ Den viser hver USB-kontroller med PCI-adresse, IOMMU-gruppe og hva som står i d
 
 Det samme står i Proxmox under Node → System → PCI-enheter, eller med `pvesh get /nodes/$(hostname)/hardware/pci --pci-class-blacklist ""`.
 
+**Hvilken kontroller?** Et eget PCIe-kort med Renesas uPD720201/202 er det tryggeste. De koster lite og tåler å bli tilbakestilt. Den innebygde Intel xHCI-en på 8-serie/C220-brikkesett (Haswell) virker **ikke**: Proxmox får ikke tilbakestilt den, og RX-888 svarer ikke i VM-en (se Feilsøking). Det er prøvd på Pål sin vert. Det samme gjelder USB-passthrough av selve RX-888.
+
 Tre ting må stemme:
 
 - **Kontrolleren er alene i IOMMU-gruppen** (broer er greit). Deler den gruppe med noe annet, må alt i gruppa følge med til VM-en. Prøv et annet PCIe-spor.
@@ -92,10 +94,11 @@ cd /root/ringsdr
 Lageret for cloud-init-filer må ta imot snippets. På en vanlig installasjon er det `local`:
 
 ```bash
-pvesm set local --content iso,vztmpl,backup,snippets
+grep -A3 '^dir: local$' /etc/pve/storage.cfg          # se hva det har fra før
+pvesm set local --content iso,vztmpl,backup,import,snippets
 ```
 
-(Sjekk først hva det har med `pvesm config local`, og behold det.)
+Behold det som står på `content`-linja fra før, og legg til `snippets`. Proxmox VE 9 har også `import` der.
 
 Bygg malen:
 
@@ -114,7 +117,7 @@ Andre valg: `--vmid`, `--navn`, `--bro`, `--disk`, `--bruker`, `--kilde` (bygg k
 ## 4. Lag en mottaker
 
 ```bash
-proxmox/ny-mottaker.sh --navn ringsdr-hf --usb 0000:03:00.0 --kallesignal LB7PJ --lokator JO59jw
+proxmox/ny-mottaker.sh --navn ringsdr-hf --usb <adresse> --kallesignal <KALLESIGNAL> --lokator <LOKATOR>
 ```
 
 Skriptet kloner malen (full klon), legger til `hostpci0: 0000:03:00.0,pcie=1`, setter `onboot`, skriver kallesignal og lokator til `/etc/ringsdr/wspr.env` via cloud-init og starter VM-en. Navnet blir vertsnavnet. Uten `--kallesignal` og `--lokator` dekodes WSPR, men ingenting lastes opp.
@@ -145,6 +148,10 @@ sudo sh -c 'set -a; . /etc/ringsdr/icecast.env; /opt/ringsdr/scripts/ring-til-ic
 
 Skal mottakeren sende rett til Icecast på ringqso.no, settes `ICECAST_URL` og `ICECAST_PASSORD` til den i stedet. Trenger du den ikke, bygg malen med `--uten-icecast`.
 
+### Uten passthrough: LXC
+
+Har verten ingen kontroller som virker med passthrough, er en LXC-container et alternativ vi vurderer. Da bruker containeren vertens egen USB-driver, og RX-888 slipper både tilbakestilling og emulering. Det er ikke laget skript for det ennå, og det er ikke prøvd.
+
 ## FFTW-wisdom
 
 radiod regner ut en FFT-plan når den starter. Med ferdig «wisdom» blir planen bedre og CPU-lasten lavere. Wisdom gjelder bare den CPU-en den er laget på, så den må lages på samme vert som VM-en kjører på. Derfor har malen CPU-type `host`.
@@ -174,11 +181,13 @@ Selvoppdatering med signerte pakker er planlagt for mottakerplasser vi ikke eier
 | Problem | Hva du kan gjøre |
 |---|---|
 | `qm start` sier «IOMMU not present» | IOMMU er ikke på. Se steg 1 og sjekk BIOS. |
-| `qm start` sier at enheten ikke kan tilbakestilles, eller verten henger | Noen kontrollere (særlig eldre ASMedia) tåler ikke å bli tilbakestilt. Prøv et annet kort. Renesas/NEC og Intel-kontrollere virker som regel. |
+| `qm start` sier at enheten ikke kan tilbakestilles, eller verten henger | Noen kontrollere tåler ikke å bli tilbakestilt, blant annet eldre ASMedia og den innebygde Intel xHCI-en på 8-serie/C220 (se raden under). Bruk et eget kort med Renesas uPD720201/202. |
 | Kontrolleren deler IOMMU-gruppe med andre enheter | Prøv et annet PCIe-spor. `pcie_acs_override` finnes, men gjør isolasjonen svakere og anbefales ikke. |
 | RX-888 blir stående som `04b4:00f3` | Fastvaren lastes ikke. Sjekk `journalctl -u rx888_boot -u radiod@ringsdr-hf` og at `ka9q-radio-rx888` er installert. |
 | radiod mister data («dropped», «overflow») | Sjekk at RX-888 er på 5000M (`lsusb -t`), at VM-en har nok kjerner, og lag FFTW-wisdom. Sjekk at verten ikke sparer strøm på CPU-en (`cpupower frequency-info`). |
 | Ingen WSPR-dekodinger | Klokka (`timedatectl`), at radiod går, og `/var/log/wspr.log`. Se [wspr.md](wspr.md). |
+| `qm start` sier «Cannot reset device …, no available reset mechanism», og RX-888 gir «device descriptor read/64, error -110» i VM-en | Kontrolleren kan ikke tilbakestilles og virker ikke med passthrough. Sett ofte med den innebygde Intel xHCI-en på 8-serie/C220-brikkesett (Haswell). Bruk et eget PCIe-kort (Renesas uPD720201/202). Etterpå henger RX-888 til den trekkes ut og settes inn igjen, og verten må startes på nytt for å få kontrolleren tilbake. USB-passthrough av selve enheten (`usb0: host=04b4:00f3`, `usb1: host=04b4:00f1`) virker heller ikke: QEMU tilbakestiller RX-888 når den kommer tilbake som `00f1`, også med `guest-reset=off`, og da faller den tilbake til bootloaderen. |
+| Ingen USB-enheter i VM-en i det hele tatt (`/sys/bus/usb/devices` finnes ikke) | VM-en kjører Debian sin cloud-kjerne, som ikke har USB-drivere. `scripts/installer-mottaker.sh` bytter til `linux-image-amd64`. På en eldre mal: installer den, fjern `linux-image-*cloud*` og start VM-en på nytt. |
 | lag-mal.sh blir stående på «venter på at VM-en starter» | Se på konsollen med `qm terminal 9000` (avslutt med Ctrl+O). VM-en må ha nett og få DHCP på broen. |
 
 ## Ikke testet ennå

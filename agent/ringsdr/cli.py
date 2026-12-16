@@ -7,7 +7,7 @@
     python -m ringsdr power            # vis om radioen skal stå på nå
     python -m ringsdr power --watch    # skru radioen av og på etter ringplanen
     python -m ringsdr power --watch --wspr   # radioen på fra 1 t før til 1 t etter ringene
-    python -m ringsdr wspr --call LB7PJ --grid JO59jw --watch   # WSPR-spotter til wsprnet
+    python -m ringsdr wspr --call LB7PJ --grid <LOKATOR> --watch   # WSPR-spotter til wsprnet
 """
 
 from __future__ import annotations
