@@ -136,8 +136,8 @@ class PlanTest(unittest.TestCase):
 
     def test_should_listen(self):
         s = parse_session(TODAY[0])
-        self.assertFalse(s.should_listen(datetime(2026, 11, 29, 17, 54, tzinfo=timezone.utc)))
-        self.assertTrue(s.should_listen(datetime(2026, 11, 29, 17, 55, tzinfo=timezone.utc)))
+        self.assertFalse(s.should_listen(datetime(2026, 11, 29, 17, 44, tzinfo=timezone.utc)))
+        self.assertTrue(s.should_listen(datetime(2026, 11, 29, 17, 45, tzinfo=timezone.utc)))
         self.assertFalse(parse_session(TODAY[1]).should_listen(datetime(2026, 11, 29, 8, 30, tzinfo=timezone.utc)))
         self.assertTrue(parse_session(SESSION_12).should_listen(datetime(2026, 11, 29, 0, 0, tzinfo=timezone.utc)))
 

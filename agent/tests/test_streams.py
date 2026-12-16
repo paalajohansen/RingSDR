@@ -38,9 +38,9 @@ class MountNameTest(unittest.TestCase):
 
 
 class WantedTest(unittest.TestCase):
-    def test_five_minutes_before(self):
-        self.assertEqual(wanted_streams([ring(1, "19:00")], at("18:54")), {})
-        w = wanted_streams([ring(1, "19:00", name="Vestlandsringen")], at("18:55"))
+    def test_fifteen_minutes_before(self):
+        self.assertEqual(wanted_streams([ring(1, "19:00")], at("18:44")), {})
+        w = wanted_streams([ring(1, "19:00", name="Vestlandsringen")], at("18:45"))
         self.assertEqual(list(w), ["3686.mp3"])
         self.assertEqual(w["3686.mp3"].mode, "lsb")
         self.assertEqual(w["3686.mp3"].ssrc, 3_686_000)

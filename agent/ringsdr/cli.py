@@ -21,7 +21,7 @@ import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from .plan import RingSession, parse_session
+from .plan import PRE_ROLL, RingSession, parse_session
 from . import wspr
 from .streams import DEFAULT_SCRIPT, StreamManager, launch_script
 from .power import PowerController, PowerPolicy, Radio
@@ -87,7 +87,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--wspr", action="store_true",
                    help="WSPR rundt ringene: radioen på 60 min før og står 60 min etter (se docs/wspr.md)")
     p.add_argument("--warmup", type=float, default=None,
-                   help="minutter før start radioen skrus på (10, eller 60 med --wspr)")
+                   help="minutter før start radioen skrus på (20, eller 60 med --wspr)")
     p.add_argument("--linger", type=float, default=None,
                    help="minutter radioen står på etter siste ring (15, eller 60 med --wspr)")
     p.add_argument("--min-off", type=float, default=30, help="skru bare av hvis den får stå av minst så mange minutter (30)")
@@ -153,15 +153,15 @@ def main(argv: list[str] | None = None) -> int:
 
 def power_main(args: argparse.Namespace) -> int:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
-    warmup = args.warmup if args.warmup is not None else (60 if args.wspr else 10)
+    warmup = args.warmup if args.warmup is not None else (60 if args.wspr else 20)
     linger = args.linger if args.linger is not None else (60 if args.wspr else 15)
     policy = PowerPolicy(
         warmup=timedelta(minutes=warmup),
         linger=timedelta(minutes=linger),
         min_off=timedelta(minutes=args.min_off),
     )
-    if policy.warmup < timedelta(minutes=5):
-        print("--warmup må være minst 5 minutter, ellers er ikke radioen klar når kanalen stilles inn",
+    if policy.warmup < PRE_ROLL:
+        print(f"--warmup må være minst {PRE_ROLL.total_seconds() / 60:.0f} minutter, ellers er ikke radioen klar når kanalen stilles inn",
               file=sys.stderr)
         return 2
     interval = args.interval

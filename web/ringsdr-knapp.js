@@ -8,7 +8,7 @@
  *
  * Har du frekvensen i MHz, bruk data-ringsdr-mhz="3.686" i stedet.
  * Skriptet finner strømmen https://sdr.ringqso.no/3686.mp3, som mottakeren
- * sender fra 5 minutter før ringen starter til den er avsluttet.
+ * sender fra 15 minutter før ringen starter til den er avsluttet.
  *
  * Knappen vises bare når strømmen går. Det sjekkes i status-json.xsl hos
  * Icecast hvert 30. sekund mens siden er synlig. Det går mot Icecast, ikke

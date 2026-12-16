@@ -5,7 +5,7 @@ Mountpointet er frekvensen i kHz, for eksempel ``3686.mp3`` for 3686 kHz og
 frekvensen til ringen, uten å spørre mottakeren. Det passer også med SSRC,
 som er frekvensen i Hz (se docs/lydstrom.md).
 
-Strømmen startes når ``should_listen`` sier ja, altså 5 minutter før
+Strømmen startes når ``should_listen`` sier ja, altså 15 minutter før
 starttid eller når ringen startes, og stoppes når ringen er avsluttet. Går
 to ringer på samme frekvens samtidig, deler de strømmen.
 

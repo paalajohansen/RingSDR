@@ -30,9 +30,9 @@ class DecideTest(unittest.TestCase):
         self.assertFalse(self.d([ring(1, "19:00")], "17:00", radio_on=False))
         self.assertFalse(self.d([ring(1, "19:00")], "17:00", radio_on=True))
 
-    def test_warmup_ten_minutes_before(self):
-        self.assertFalse(self.d([ring(1, "19:00")], "18:49", radio_on=False))
-        self.assertTrue(self.d([ring(1, "19:00")], "18:50", radio_on=False))
+    def test_warmup_twenty_minutes_before(self):
+        self.assertFalse(self.d([ring(1, "19:00")], "18:39", radio_on=False))
+        self.assertTrue(self.d([ring(1, "19:00")], "18:40", radio_on=False))
 
     def test_wspr_policy_hour_before_and_after(self):
         wspr = PowerPolicy(warmup=timedelta(minutes=60), linger=timedelta(minutes=60))
@@ -55,7 +55,7 @@ class DecideTest(unittest.TestCase):
         self.assertFalse(self.d(s, "20:05", radio_on=False, last_needed="20:00"))
 
     def test_no_flapping_between_close_rings(self):
-        s = [ring(1, "19:00", "ended"), ring(2, "21:00")]
+        s = [ring(1, "19:00", "ended"), ring(2, "21:10")]
         # Neste oppvarming 20:50. Kl. 20:30 er det bare 20 min til, så den står på.
         self.assertTrue(self.d(s, "20:30", radio_on=True, last_needed="20:00"))
         # Kl. 20:15 er det 35 min til oppvarming. Det er nok til å skru av.
