@@ -1,6 +1,15 @@
 # RingSDR på Proxmox
 
-En mottaker kan kjøre som en VM på Proxmox VE. Vi har et skript som bygger en VM-mal med alt ferdig satt opp, og et som lager en mottaker av malen og gir den hele USB3-kontrolleren RX-888 står i.
+En mottaker kan kjøre på Proxmox VE på to måter:
+
+| | VM med USB3-kontrolleren | Privilegert LXC-container |
+|---|---|---|
+| Når | Verten har en egen USB3-kontroller som tåler passthrough (for eksempel et Renesas-kort) | Kontrolleren kan ikke gis bort, for eksempel den innebygde Intel-kontrolleren på 8-serie/C220 |
+| RX-888 | Hele kontrolleren går til VM-en med PCIe-passthrough | Vertens egen USB-driver, `/dev/bus/usb` bindes inn i containeren |
+| Skript | `proxmox/lag-mal.sh` og `proxmox/ny-mottaker.sh` | `proxmox/ny-mottaker-lxc.sh` |
+| Prøvd | Nei | **Ja**: 64,8 Msps og 11 WSPR-kanaler uten tap på PVE 9.3.1 (Pål sin vert) |
+
+**Kan kontrolleren ikke gis bort, er LXC anbefalt.** Begge veiene bruker samme installasjon, [scripts/installer-mottaker.sh](../scripts/installer-mottaker.sh). LXC er beskrevet [nederst](#lxc-container).
 
 ```
 Proxmox-vert
@@ -72,7 +81,7 @@ Den viser hver USB-kontroller med PCI-adresse, IOMMU-gruppe og hva som står i d
 
 Det samme står i Proxmox under Node → System → PCI-enheter, eller med `pvesh get /nodes/$(hostname)/hardware/pci --pci-class-blacklist ""`.
 
-**Hvilken kontroller?** Et eget PCIe-kort med Renesas uPD720201/202 er det tryggeste. De koster lite og tåler å bli tilbakestilt. Den innebygde Intel xHCI-en på 8-serie/C220-brikkesett (Haswell) virker **ikke**: Proxmox får ikke tilbakestilt den, og RX-888 svarer ikke i VM-en (se Feilsøking). Det er prøvd på Pål sin vert. Det samme gjelder USB-passthrough av selve RX-888.
+**Hvilken kontroller?** Et eget PCIe-kort med Renesas uPD720201/202 er det tryggeste. De koster lite og tåler å bli tilbakestilt. Den innebygde Intel xHCI-en på 8-serie/C220-brikkesett (Haswell) virker **ikke**: Proxmox får ikke tilbakestilt den, og RX-888 svarer ikke i VM-en (se Feilsøking). Det er prøvd på Pål sin vert. Det samme gjelder USB-passthrough av selve RX-888. Bruk da [LXC](#lxc-container).
 
 Tre ting må stemme:
 
@@ -148,9 +157,43 @@ sudo sh -c 'set -a; . /etc/ringsdr/icecast.env; /opt/ringsdr/scripts/ring-til-ic
 
 Skal mottakeren sende rett til Icecast på ringqso.no, settes `ICECAST_URL` og `ICECAST_PASSORD` til den i stedet. Trenger du den ikke, bygg malen med `--uten-icecast`.
 
-### Uten passthrough: LXC
+## LXC-container
 
-Har verten ingen kontroller som virker med passthrough, er en LXC-container et alternativ vi vurderer. Da bruker containeren vertens egen USB-driver, og RX-888 slipper både tilbakestilling og emulering. Det er ikke laget skript for det ennå, og det er ikke prøvd.
+Når USB3-kontrolleren ikke kan gis til en VM, kjører mottakeren i en privilegert LXC-container i stedet. Containeren bruker vertens egen USB-driver, så RX-888 slipper både tilbakestilling og QEMU sin USB-emulering. Dette er prøvd på Pål sin vert (PVE 9.3.1, CT 110): 64,8 Msps og 11 WSPR-kanaler uten tap.
+
+```bash
+proxmox/ny-mottaker-lxc.sh --navn ringsdr-hf --kallesignal <KALLESIGNAL> --lokator <LOKATOR>
+```
+
+Skriptet gjør dette:
+
+1. Henter siste `debian-13-standard`-mal med `pveam`, om den mangler.
+2. Lager containeren med `--unprivileged 0 --features nesting=1`, 4 kjerner, 4 GB minne, 64 GB disk og DHCP på `vmbr0`, og legger til i `/etc/pve/lxc/<id>.conf`:
+   ```
+   lxc.cgroup2.devices.allow: c 189:* rwm
+   lxc.mount.entry: /dev/bus/usb dev/bus/usb none bind,optional,create=dir
+   ```
+   Hele `/dev/bus/usb` bindes inn, fordi RX-888 får ny adresse når fastvaren lastes.
+3. Legger [proxmox/71-rx888-lxc.rules](../proxmox/71-rx888-lxc.rules) i `/etc/udev/rules.d/` **på verten**. udev kjører ikke i containeren, så uten den får brukeren `radio` «Access denied» på RX-888.
+4. Kopierer repoet inn og kjører `scripts/installer-mottaker.sh` der. Installasjonen ser selv at den er i en container og legger inn [config/radiod-lxc-fastvare.conf](../config/radiod-lxc-fastvare.conf) som drop-in for `radiod@ringsdr-hf`. Den laster fastvaren med `rx888_boot` før radiod starter, fordi det ellers bare skjer fra udev.
+
+Andre valg: `--ctid`, `--lagring`, `--bro`, `--disk`, `--kjerner`, `--minne`, `--ssh-nokkel`, `--kilde`, `--uten-icecast`. `--help` viser alle.
+
+Ting å vite:
+
+- **Privilegert container betyr at root i containeren i praksis er root på verten.** Det er greit på en maskin vi eier selv, men ikke for mottakerplasser andre eier.
+- **Klokka kommer fra verten.** chrony kan ikke stille klokka i en container og starter ikke der. Sørg for at verten synkroniserer (Proxmox har chrony fra før), for WSPR tåler bare et par sekunders feil.
+- Udev-regelen gir alle på verten tilgang til RX-888 (`MODE="0666"`), ikke til andre USB-enheter.
+- Containeren har ingen qemu-guest-agent. Bruk `pct enter <id>`.
+- Oppdatering går som i en VM: kjør installasjonen igjen inne i containeren, eller lag en ny.
+
+Sjekk i containeren:
+
+```bash
+lsusb -d 04b4:                         # 04b4:00f1 = fastvaren er lastet
+journalctl -u radiod@ringsdr-hf | grep -i -e rx888 -e drop
+touch /run/ringsdr/radio-on            # hold radioen på for å prøve den nå
+```
 
 ## FFTW-wisdom
 
@@ -186,13 +229,15 @@ Selvoppdatering med signerte pakker er planlagt for mottakerplasser vi ikke eier
 | RX-888 blir stående som `04b4:00f3` | Fastvaren lastes ikke. Sjekk `journalctl -u rx888_boot -u radiod@ringsdr-hf` og at `ka9q-radio-rx888` er installert. |
 | radiod mister data («dropped», «overflow») | Sjekk at RX-888 er på 5000M (`lsusb -t`), at VM-en har nok kjerner, og lag FFTW-wisdom. Sjekk at verten ikke sparer strøm på CPU-en (`cpupower frequency-info`). |
 | Ingen WSPR-dekodinger | Klokka (`timedatectl`), at radiod går, og `/var/log/wspr.log`. Se [wspr.md](wspr.md). |
-| `qm start` sier «Cannot reset device …, no available reset mechanism», og RX-888 gir «device descriptor read/64, error -110» i VM-en | Kontrolleren kan ikke tilbakestilles og virker ikke med passthrough. Sett ofte med den innebygde Intel xHCI-en på 8-serie/C220-brikkesett (Haswell). Bruk et eget PCIe-kort (Renesas uPD720201/202). Etterpå henger RX-888 til den trekkes ut og settes inn igjen, og verten må startes på nytt for å få kontrolleren tilbake. USB-passthrough av selve enheten (`usb0: host=04b4:00f3`, `usb1: host=04b4:00f1`) virker heller ikke: QEMU tilbakestiller RX-888 når den kommer tilbake som `00f1`, også med `guest-reset=off`, og da faller den tilbake til bootloaderen. |
+| `qm start` sier «Cannot reset device …, no available reset mechanism», og RX-888 gir «device descriptor read/64, error -110» i VM-en | Kontrolleren kan ikke tilbakestilles og virker ikke med passthrough. Sett ofte med den innebygde Intel xHCI-en på 8-serie/C220-brikkesett (Haswell). Bruk [LXC](#lxc-container), eller et eget PCIe-kort (Renesas uPD720201/202). Etterpå henger RX-888 til den trekkes ut og settes inn igjen, og verten må startes på nytt for å få kontrolleren tilbake. USB-passthrough av selve enheten (`usb0: host=04b4:00f3`, `usb1: host=04b4:00f1`) virker heller ikke: QEMU tilbakestiller RX-888 når den kommer tilbake som `00f1`, også med `guest-reset=off`, og da faller den tilbake til bootloaderen. |
 | Ingen USB-enheter i VM-en i det hele tatt (`/sys/bus/usb/devices` finnes ikke) | VM-en kjører Debian sin cloud-kjerne, som ikke har USB-drivere. `scripts/installer-mottaker.sh` bytter til `linux-image-amd64`. På en eldre mal: installer den, fjern `linux-image-*cloud*` og start VM-en på nytt. |
+| «Access denied» fra radiod i LXC | Udev-regelen mangler på verten. Kjør `udevadm control --reload && udevadm trigger --subsystem-match=usb --attr-match=idVendor=04b4` etter at `proxmox/71-rx888-lxc.rules` er på plass, eller trekk ut og sett inn RX-888. |
+| RX-888 blir stående som `04b4:00f3` i LXC | Drop-in-en mangler: `systemctl cat radiod@ringsdr-hf` skal vise `lxc-fastvare.conf`. Kjør installasjonen på nytt. |
 | lag-mal.sh blir stående på «venter på at VM-en starter» | Se på konsollen med `qm terminal 9000` (avslutt med Ctrl+O). VM-en må ha nett og få DHCP på broen. |
 
 ## Ikke testet ennå
 
-Skriptene er sjekket med shellcheck og kjørt mot en simulert `qm`/`pvesm`, men ikke på en ekte Proxmox-vert. Dette må prøves:
+LXC-veien er prøvd for hånd på Pål sin vert. `proxmox/ny-mottaker-lxc.sh` gjør de samme stegene, men er bare kjørt mot en simulert `pct`/`pveam`. VM-veien er sjekket med shellcheck og en simulert `qm`/`pvesm`. Dette må prøves:
 
 - At apt-pakkene fra ka9q.net installerer uten spørsmål (vi forhåndssvarer debconf og legger radiod-oppsettet på plass først).
 - At RX-888 på 64,8 Msps går uten tap gjennom PCIe-passthrough i lengre tid.

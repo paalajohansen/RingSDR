@@ -73,7 +73,7 @@ logg "Installerer grunnpakker"
 "${APT[@]}" install --no-install-recommends \
     ca-certificates curl gnupg chrony avahi-daemon avahi-utils libnss-mdns \
     python3 ffmpeg usbutils logrotate libfftw3-bin
-if systemd-detect-virt -q; then
+if systemd-detect-virt --vm -q; then
     "${APT[@]}" install --no-install-recommends qemu-guest-agent
 fi
 
@@ -180,6 +180,13 @@ if [ -n "$KALLESIGNAL" ]; then
     sed -i "s|^description = .*|description = \"RingSDR ${KALLESIGNAL^^} $LOKATOR\"|" "$KONF/radiod@ringsdr-hf.conf"
 fi
 
+# I en LXC-container kjører ikke udev, så fastvaren må lastes av radiod-tjenesten selv.
+if systemd-detect-virt --container -q; then
+    install -d "/etc/systemd/system/$RADIOD.service.d"
+    install -m 0644 "$MAL/config/radiod-lxc-fastvare.conf" "/etc/systemd/system/$RADIOD.service.d/lxc-fastvare.conf"
+    systemctl daemon-reload
+fi
+
 # Multicast på loopback trengs når radiod og wspr-decoded går på samme maskin.
 if systemctl cat set_lo_multicast.service >/dev/null 2>&1; then
     systemctl enable set_lo_multicast.service
@@ -215,7 +222,7 @@ fi
 logg "Slår på tjenestene"
 TJENESTER=(chrony avahi-daemon "$RADIOD" wspr-decoded ringsdr-power ringsdr-wspr ringsdr-forste-oppstart)
 [ "$ICECAST" = 1 ] && TJENESTER+=(icecast2)
-systemd-detect-virt -q && TJENESTER+=(qemu-guest-agent)
+systemd-detect-virt --vm -q && TJENESTER+=(qemu-guest-agent)
 systemctl enable "${TJENESTER[@]}"
 
 if [ "$START" = 1 ]; then

@@ -1,0 +1,5 @@
+# Udev-regel på Proxmox-VERTEN når RX-888 brukes fra en LXC-container
+# (docs/proxmox.md). udev kjører ikke i containeren, så rettighetene på
+# /dev/bus/usb må settes her. Uten den får brukeren radio i containeren
+# «Access denied». proxmox/ny-mottaker-lxc.sh legger den i /etc/udev/rules.d/.
+SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ATTRS{idVendor}=="04b4", ATTRS{idProduct}=="00f[13]", MODE="0666"
