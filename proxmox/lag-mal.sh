@@ -9,7 +9,7 @@
 #   --lagring local-lvm    hvor disken skal ligge
 #   --snippets local       lager med innholdstypen «snippets» (for cloud-init)
 #   --bro vmbr0            nettverksbroen
-#   --disk 32G             diskstørrelse
+#   --disk 64G             diskstørrelse
 #   --bruker ringsdr       brukeren cloud-init lager i hver VM
 #   --ssh-nokkel FIL       offentlige SSH-nøkler (standard /root/.ssh/authorized_keys)
 #   --kilde                bygg ka9q-radio fra kildekoden i stedet for apt-pakkene
@@ -33,7 +33,7 @@ NAVN=ringsdr-mal
 LAGRING=local-lvm
 SNIPPETS=local
 BRO=vmbr0
-DISK=32G
+DISK=64G
 BRUKER=ringsdr
 SSH_NOKKEL=/root/.ssh/authorized_keys
 INSTALL_VALG=()

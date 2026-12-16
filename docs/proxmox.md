@@ -26,7 +26,7 @@ Malen bygges av et skript i stedet for å lastes ned som et ferdig image. Da kan
 
 RingSDR ligger i `/opt/ringsdr`, og versjonen malen ble bygget fra, står i `/opt/ringsdr/VERSJON`. Selve installasjonen er [scripts/installer-mottaker.sh](../scripts/installer-mottaker.sh). Den virker også på en vanlig Debian 13-maskin uten Proxmox.
 
-VM-en får 4 kjerner, 4 GB minne og 32 GB disk. Systemet tar rundt 5 GB. Resten er plass til logger, WSPR-opptakene (hver kanal tar opp en 2-minutters periode før `wsprd` dekoder den) og oppdateringer.
+VM-en får 4 kjerner, 4 GB minne og 64 GB disk. Systemet tar rundt 5 GB. Resten er god plass til logger, WSPR-opptakene (hver kanal tar opp en 2-minutters periode før `wsprd` dekoder den) og oppdateringer.
 
 ## 1. IOMMU på verten
 
