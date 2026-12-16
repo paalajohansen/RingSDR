@@ -155,6 +155,8 @@ sudo sh -c 'set -a; . /etc/ringsdr/icecast.env; /opt/ringsdr/scripts/ring-til-ic
 # lytt på http://ringsdr-hf.local:8000/test.mp3
 ```
 
+Åpner du mp3-adressen rett i nettleseren, ligger du rundt 9 sekunder bak. Med spilleren er det omtrent 1 sekund: legg en side som `web/eksempel.html` (for eksempel `lytt.html`) og `web/ringsdr-spiller.js` i `/usr/share/icecast2/web`, så de kommer fra samme origin som strømmen. Se [lydstrom.md](lydstrom.md#5-ringsiden).
+
 Skal mottakeren sende rett til Icecast på ringqso.no, settes `ICECAST_URL` og `ICECAST_PASSORD` til den i stedet. Trenger du den ikke, bygg malen med `--uten-icecast`.
 
 ## LXC-container

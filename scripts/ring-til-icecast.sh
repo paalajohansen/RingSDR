@@ -6,7 +6,8 @@
 #
 # Hvert flagg er forklart i docs/forsinkelse.md. Med modus lager skriptet
 # kanalen selv med tune. RADIOD_STATUS og RADIOD_DATA overstyrer hf.local og
-# hf-pcm.local.
+# hf-pcm.local. RINGSDR_BITRATE og RINGSDR_FILTER overstyrer bitraten og
+# ffmpeg-filteret.
 set -eu
 
 SSRC=${1:?ssrc mangler}
@@ -18,6 +19,11 @@ ICECAST=${ICECAST_URL:-ringqso.no:8000}
 
 DATA=${RADIOD_DATA:-hf-pcm.local}
 MODUS=${4:-}
+# 64 kbit/s og 24 kHz ut. Med 48k/22050 Hz ble lyden for dårlig (16.12.2026).
+# burst-size 8192 i Icecast er da rundt 1 s.
+BITRATE=${RINGSDR_BITRATE:-64k}
+# speechnorm med e=3 i stedet for 6.25: mildere, og løfter mindre sus mellom ordene.
+FILTER=${RINGSDR_FILTER:-highpass=f=150,lowpass=f=3000,speechnorm=e=3:r=0.0001:l=1}
 # Med modus (lsb/usb/am …) lager vi kanalen selv. SSRC er frekvensen i Hz.
 # Uten modus må agenten ha laget den med tune først.
 if [ -n "$MODUS" ]; then
@@ -30,8 +36,8 @@ pcmrecord --catmode --ssrc "$SSRC" "$DATA" \
  | ffmpeg -hide_banner -loglevel warning \
      -fflags +nobuffer -probesize 32 -analyzeduration 0 \
      -f s16le -ar "$RATE" -ac 1 -i - \
-     -af "highpass=f=200,lowpass=f=2800,speechnorm=e=6.25:r=0.00001:l=1" \
-     -c:a libmp3lame -b:a 48k -ar 22050 \
+     -af "$FILTER" \
+     -c:a libmp3lame -b:a "$BITRATE" -ar 24000 \
      -flush_packets 1 \
      -content_type audio/mpeg -f mp3 \
      "icecast://source:${ICECAST_PASSORD}@${ICECAST}/${MOUNT}"

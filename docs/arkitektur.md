@@ -37,4 +37,4 @@ Målet er cirka 3 sekunder med Icecast. Det krever lav `burst-size` i Icecast, r
 ## Båndbredde
 
 - Fra hver mottakerplass: én Opus-strøm per aktiv ring, cirka 24–32 kbit/s.
-- Fra sentralen: cirka 48 kbit/s per lytter med MP3. 100 lyttere tilsvarer cirka 5 Mbit/s.
+- Fra sentralen: cirka 64 kbit/s per lytter med MP3. 100 lyttere tilsvarer cirka 6,4 Mbit/s.

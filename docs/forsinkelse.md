@@ -6,13 +6,13 @@ Vi beholder Icecast (beslutning 4) og bruker ikke WebRTC. Målet er cirka 3 seku
 
 | Grep | Hvor | Hva det gir |
 |---|---|---|
-| `burst-size` 8192 i stedet for 65535 | Icecast | **Den største enkeltgevinsten.** En ny lytter får ikke lenger 11 sekunder gammel lyd først. |
+| `burst-size` 8192 i stedet for 65535 | Icecast | **Den største enkeltgevinsten.** En ny lytter får ikke lenger 8 sekunder gammel lyd først. |
 | Egen spiller som hopper fram i bufferen | Ringsiden | Holder lytteren under 1 sekund bak det Icecast sender, også etter hakk i nettet. |
 | `loudnorm` erstattet av `speechnorm` | ffmpeg | Fjerner 3 sekunder. `loudnorm` har et vindu på 3 sekunder. |
-| `-flush_packets 1` | ffmpeg | Lyden sendes med en gang. Uten den samler ffmpeg opp 32 KB før den sender, og det er over 5 sekunder på 48 kbit/s. |
+| `-flush_packets 1` | ffmpeg | Lyden sendes med en gang. Uten den samler ffmpeg opp 32 KB før den sender, og det er 4 sekunder på 64 kbit/s. |
 | `-probesize 32 -analyzeduration 0` | ffmpeg | Ffmpeg venter ikke 2 sekunder ved oppstart for å «gjette» formatet. Vi vet allerede at det er rå PCM. |
 | `proxy_buffering off` | nginx | Nginx samler ikke opp lyd før den sender videre til lytteren. |
-| `queue-size` 128 KB | Icecast | Gir ikke lavere forsinkelse i seg selv, men en lytter som har falt mer enn cirka 22 sekunder bak, kobles fra i stedet for å bli liggende etter. |
+| `queue-size` 128 KB | Icecast | Gir ikke lavere forsinkelse i seg selv, men en lytter som har falt mer enn cirka 16 sekunder bak (64 kbit/s), kobles fra i stedet for å bli liggende etter. |
 
 Oppsettet ligger i [config/icecast-ringsdr.xml](../config/icecast-ringsdr.xml), [config/nginx-stream.conf](../config/nginx-stream.conf), [scripts/ring-til-icecast.sh](../scripts/ring-til-icecast.sh) og [web/ringsdr-spiller.js](../web/ringsdr-spiller.js).
 
@@ -54,9 +54,11 @@ Hva ffmpeg alene legger til (rå PCM inn i sanntid, målt etter 6 sekunder):
 
 ### 1. Icecast: `burst-size` og `queue-size`
 
-Når en lytter kobler til, sender Icecast de siste `burst-size` byte med en gang, slik at spilleren kan starte raskt. Standarden er 65535 byte. På 48 kbit/s er det 11 sekunder lyd. En vanlig `<audio>` begynner å spille fra starten av det den får, så lytteren ligger 11 sekunder bak fra første stund og henter det aldri inn igjen.
+Når en lytter kobler til, sender Icecast de siste `burst-size` byte med en gang, slik at spilleren kan starte raskt. Standarden er 65535 byte. På 64 kbit/s er det 8 sekunder lyd. En vanlig `<audio>` begynner å spille fra starten av det den får, så lytteren ligger 8 sekunder bak fra første stund og henter det aldri inn igjen.
 
-Med 8192 byte er det 1,4 sekunder på 48 kbit/s. Det er nok til at spilleren starter raskt uten å hakke. Går vi ned til 4096 (0,7 s), sparer vi enda litt, men da er det mindre å gå på hvis nettet hakker i starten. Bytter vi bitrate, må tallet skaleres: `burst-size` ≈ bitrate / 8 × 1,4 s.
+Med 8192 byte er det omtrent 1 sekund på 64 kbit/s (8192 × 8 / 64 000 ≈ 1,0 s). Det er nok til at spilleren starter raskt uten å hakke. Går vi ned til 4096 (0,5 s), sparer vi enda litt, men da er det mindre å gå på hvis nettet hakker i starten. Bytter vi bitrate, må tallet skaleres: `burst-size` ≈ bitrate / 8 × 1 s. (Målingene under ble gjort med 48 kbit/s, der 8192 byte er 1,4 s.)
+
+Hos Pål (16.12.2026, 64 kbit/s, `burst-size` 8192) ga spilleren omtrent 1 sekund. Den samme mp3-adressen åpnet rett i Chrome ga rundt 9 sekunder.
 
 `queue-size` er hvor langt bak en lytter kan ligge før Icecast gir opp den. Det senker ikke forsinkelsen, men hindrer at en lytter med dårlig nett blir hengende langt etter. Spilleren kobler til igjen selv.
 

@@ -29,13 +29,14 @@ Kommandoen ligger i [scripts/ring-til-icecast.sh](../scripts/ring-til-icecast.sh
 pcmrecord --catmode --ssrc 3686000 hf-pcm.local \
  | ffmpeg -fflags +nobuffer -probesize 32 -analyzeduration 0 \
    -f s16le -ar 12000 -ac 1 -i - \
-   -af "highpass=f=200,lowpass=f=2800,speechnorm=e=6.25:r=0.00001:l=1" \
-   -c:a libmp3lame -b:a 48k -ar 22050 -flush_packets 1 \
+   -af "highpass=f=150,lowpass=f=3000,speechnorm=e=3:r=0.0001:l=1" \
+   -c:a libmp3lame -b:a 64k -ar 24000 -flush_packets 1 \
    -content_type audio/mpeg -f mp3 \
    icecast://source:PASSORD@ringqso.no:8000/ring-12.mp3
 ```
 
-- `speechnorm` jevner ut volumet mellom sterke og svake stasjoner, og det betyr mye på SSB. Vi brukte `loudnorm` før, men den legger til 3 sekunder forsinkelse.
+- `speechnorm` jevner ut volumet mellom sterke og svake stasjoner, og det betyr mye på SSB. Vi brukte `loudnorm` før, men den legger til 3 sekunder forsinkelse. `e=3` er mildere enn `e=6.25`, som vi startet med, og løfter mindre sus mellom ordene.
+- **64 kbit/s og 24 kHz.** Med 48 kbit/s og 22 050 Hz ble lyden for dårlig (Pål, 16.12.2026). Båndet slipper gjennom 150–3000 Hz. `RINGSDR_BITRATE` og `RINGSDR_FILTER` overstyrer bitraten og filteret uten at skriptet må endres.
 - `-flush_packets 1` og flaggene før `-f s16le` holder forsinkelsen i ffmpeg på cirka 0,2 s. Se [forsinkelse.md](forsinkelse.md).
 - Vi bruker MP3 fordi det spilles av overalt, også på eldre iPhones. Opus kan legges til som et ekstra mountpoint.
 - Vil vi ta opp ringen, kan `-f tee` skrive til fil samtidig.
@@ -51,14 +52,16 @@ pcmrecord --catmode --ssrc 3686000 hf-pcm.local \
 ## 4. Icecast
 
 - Icecast2 på samme server som ringqso.no, eller på en egen server, bak HTTPS-proxy (`ringqso.no/stream/…` → `localhost:8000`). Proxyen må ha `proxy_buffering off`. Se [config/nginx-stream.conf](../config/nginx-stream.conf).
-- `burst-size` må ned fra 65535 til 8192 byte, ellers ligger nye lyttere 11 sekunder bak. Se [config/icecast-ringsdr.xml](../config/icecast-ringsdr.xml).
+- `burst-size` må ned fra 65535 til 8192 byte (cirka 1 s på 64 kbit/s), ellers ligger nye lyttere 8 sekunder bak. Se [config/icecast-ringsdr.xml](../config/icecast-ringsdr.xml).
 - Ett mountpoint per ring: `ring-<ring-id>.mp3`.
 - Vi kan i tillegg ha et mountpoint per mottakerplass, `ring-<id>-<sted>.mp3`, slik at lytterne kan velge sted manuelt.
 - `status-json.xsl` viser aktive mountpoints og antall lyttere, og ringsiden bruker den.
 
 ## 5. Ringsiden
 
-Vi bruker vår egen spiller, [web/ringsdr-spiller.js](../web/ringsdr-spiller.js), i stedet for en vanlig `<audio src>`. Den holder lytteren under 1 sekund bak det Icecast sender. En vanlig `<audio>` ligger 5–6 sekunder bak, også med lav `burst-size`.
+Vi bruker vår egen spiller, [web/ringsdr-spiller.js](../web/ringsdr-spiller.js), i stedet for en vanlig `<audio src>`. Den holder lytteren under 1 sekund bak det Icecast sender. En vanlig `<audio>` ligger 5–6 sekunder bak, også med lav `burst-size`. Åpner man mp3-adressen rett i nettleseren, blir det enda mer: Pål så rundt 9 sekunder i Chrome, mot omtrent 1 sekund med spilleren.
+
+**Prøve lokalt med Icecast på mottakeren:** Legg en side som [web/eksempel.html](../web/eksempel.html) (for eksempel `lytt.html`, med mountpointet i adressen endret) og `ringsdr-spiller.js` i webroot til Icecast, `/usr/share/icecast2/web`. Da kommer siden og strømmen fra samme origin (`http://<maskin>:8000/lytt.html`), og spilleren får hente strømmen med `fetch()` uten nginx foran. Slik ble omtrent 1 s målt hos Pål.
 
 ```html
 <button id="lytt">▶ Lytt</button>
@@ -76,4 +79,4 @@ Vi bruker vår egen spiller, [web/ringsdr-spiller.js](../web/ringsdr-spiller.js)
 ## Forsinkelse og båndbredde
 
 - Målet er cirka 3 s med Icecast. Lokalt har vi målt under 1,2 s med alle grepene i [forsinkelse.md](forsinkelse.md), mot 13,7 s med oppsettet vi hadde før. Lytte og svare i sanntid krever fortsatt WebRTC, og det gjør vi ikke nå.
-- Med MP3 på 48 kbit/s gir 100 lyttere cirka 5 Mbit/s fra serveren.
+- Med MP3 på 64 kbit/s gir 100 lyttere cirka 6,4 Mbit/s fra serveren.
