@@ -1,0 +1,13 @@
+# wsprd legger hver dekoding til i ALL_WSPR.TXT og tømmer den aldri.
+#   sudo cp config/ringsdr-wspr.rotate /etc/logrotate.d/ringsdr-wspr
+# copytruncate: wsprd har ikke fila åpen mellom dekodingene, og
+# `ringsdr wspr` merker at fila er tømt og leser fra starten igjen.
+/var/lib/ka9q-radio/wspr/*/ALL_WSPR.TXT {
+	weekly
+	rotate 8
+	missingok
+	notifempty
+	compress
+	delaycompress
+	copytruncate
+}

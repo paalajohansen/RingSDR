@@ -13,6 +13,10 @@ from typing import Any, Optional
 # Hvor lenge før starttid agenten skal stille inn mottakeren (se arkitektur.md).
 PRE_ROLL = timedelta(minutes=5)
 
+# En planlagt ring som ikke er startet så lenge etter starttid, regnes som
+# avlyst. Det samme som ringqso.no gjør med en ring som aldri blir stoppet.
+NO_SHOW_AFTER = timedelta(hours=3)
+
 # RX-888 dekker bare 1–30 MHz (se maskinvare.md). Ringer utenfor dette
 # området får ingen egen stream.
 RECEIVER_RANGE_HZ = (1_000_000, 30_000_000)
@@ -47,8 +51,9 @@ class RingSession:
 
         Ja når ringen pågår, og fra 5 minutter før starttid for en planlagt
         ring. Nei når den er avsluttet. Det finnes ingen sluttid i API-et, så
-        en planlagt ring som ikke er startet, lyttes på til den blir avsluttet
-        eller dagen er omme. Ringer utenfor 1–30 MHz lyttes det aldri på.
+        en planlagt ring som ikke er startet, lyttes på til den blir startet
+        eller avsluttet, men høyst 3 timer etter starttid. Da regnes den som
+        avlyst. Ringer utenfor 1–30 MHz lyttes det aldri på.
         """
         if not self.in_range or self.status == "ended":
             return False
@@ -56,7 +61,7 @@ class RingSession:
             return True
         if self.start is None:
             return False
-        return now >= self.start - PRE_ROLL
+        return self.start - PRE_ROLL <= now < self.start + NO_SHOW_AFTER
 
     @property
     def ssrc(self) -> Optional[int]:

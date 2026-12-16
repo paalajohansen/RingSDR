@@ -34,6 +34,14 @@ class DecideTest(unittest.TestCase):
         self.assertFalse(self.d([ring(1, "19:00")], "18:49", radio_on=False))
         self.assertTrue(self.d([ring(1, "19:00")], "18:50", radio_on=False))
 
+    def test_wspr_policy_hour_before_and_after(self):
+        wspr = PowerPolicy(warmup=timedelta(minutes=60), linger=timedelta(minutes=60))
+        self.assertFalse(decide([ring(1, "19:00")], at("17:59"), radio_on=False, last_needed=None, policy=wspr).on)
+        self.assertTrue(decide([ring(1, "19:00")], at("18:00"), radio_on=False, last_needed=None, policy=wspr).on)
+        ended = [ring(1, "19:00", "ended")]
+        self.assertTrue(decide(ended, at("20:59"), radio_on=True, last_needed=at("20:00"), policy=wspr).on)
+        self.assertFalse(decide(ended, at("21:00"), radio_on=True, last_needed=at("20:00"), policy=wspr).on)
+
     def test_on_while_active_and_late_start(self):
         self.assertTrue(self.d([ring(1, "19:00", "active")], "20:30", radio_on=True))
         # Planlagt, men ikke startet ennå selv om klokka er over: fortsatt på.

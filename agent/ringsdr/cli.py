@@ -6,6 +6,8 @@
     python -m ringsdr today --watch    # oppdater fortløpende (status hvert minutt)
     python -m ringsdr power            # vis om radioen skal stå på nå
     python -m ringsdr power --watch    # skru radioen av og på etter ringplanen
+    python -m ringsdr power --watch --wspr   # radioen på fra 1 t før til 1 t etter ringene
+    python -m ringsdr wspr --call LB7PJ --grid JO59jw --watch   # WSPR-spotter til wsprnet
 """
 
 from __future__ import annotations
@@ -18,6 +20,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from .plan import RingSession, parse_session
+from . import wspr
 from .power import PowerController, PowerPolicy, Radio
 from .watch import RingWatcher
 from .ringqso import DEFAULT_BASE_URL, MIN_INTERVAL_S, RingQSOClient, RingQSOError
@@ -78,12 +81,27 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--dry-run", action="store_true", help="bare logg hva som ville skjedd")
     p.add_argument("--interval", type=float, default=MIN_INTERVAL_S, help=interval_help)
     p.add_argument("--service", default="radiod@ringsdr-hf")
-    p.add_argument("--warmup", type=float, default=10, help="minutter før start radioen skrus på (10)")
-    p.add_argument("--linger", type=float, default=15, help="minutter radioen står på etter siste ring (15)")
+    p.add_argument("--wspr", action="store_true",
+                   help="WSPR rundt ringene: radioen på 60 min før og står 60 min etter (se docs/wspr.md)")
+    p.add_argument("--warmup", type=float, default=None,
+                   help="minutter før start radioen skrus på (10, eller 60 med --wspr)")
+    p.add_argument("--linger", type=float, default=None,
+                   help="minutter radioen står på etter siste ring (15, eller 60 med --wspr)")
     p.add_argument("--min-off", type=float, default=30, help="skru bare av hvis den får stå av minst så mange minutter (30)")
     p.add_argument("--hold-file", default="/run/ringsdr/radio-on",
                    help="finnes denne fila, står radioen alltid på (tom streng skrur av funksjonen)")
+    p = sub.add_parser("wspr", help="last opp WSPR-spotter fra mottakeren til wsprnet.org")
+    p.add_argument("--call", help="kallesignalet til mottakerstasjonen (påkrevd uten --dry-run)")
+    p.add_argument("--grid", help="lokatoren til mottakeren, 4 eller 6 tegn (påkrevd uten --dry-run)")
+    p.add_argument("--dir", default=str(wspr.DEFAULT_DIR), help="mappa wspr-decoded skriver til")
+    p.add_argument("--state", default=str(wspr.DEFAULT_STATE), help="hvor langt vi har lest i hver fil")
+    p.add_argument("--url", default=wspr.WSPRNET_URL)
+    p.add_argument("--watch", action="store_true", help="kjør fortløpende")
+    p.add_argument("--dry-run", action="store_true", help="vis spottene i stedet for å laste dem opp")
+    p.add_argument("--every", type=float, default=30, help="sekunder mellom hver titt i filene (30)")
     args = ap.parse_args(argv)
+    if args.cmd == "wspr":
+        return wspr_main(ap, args)
     if args.interval < MIN_INTERVAL_S:
         ap.error(f"--interval kan ikke være under {MIN_INTERVAL_S:.0f} sekunder. API-et skal ikke spørres oftere.")
 
@@ -129,9 +147,11 @@ def main(argv: list[str] | None = None) -> int:
 
 def power_main(args: argparse.Namespace) -> int:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+    warmup = args.warmup if args.warmup is not None else (60 if args.wspr else 10)
+    linger = args.linger if args.linger is not None else (60 if args.wspr else 15)
     policy = PowerPolicy(
-        warmup=timedelta(minutes=args.warmup),
-        linger=timedelta(minutes=args.linger),
+        warmup=timedelta(minutes=warmup),
+        linger=timedelta(minutes=linger),
         min_off=timedelta(minutes=args.min_off),
     )
     if policy.warmup < timedelta(minutes=5):
@@ -167,6 +187,30 @@ def power_main(args: argparse.Namespace) -> int:
         if not args.watch:
             return 0
         time.sleep(interval)
+
+
+def wspr_main(ap: argparse.ArgumentParser, args: argparse.Namespace) -> int:
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+    uploader = None
+    if not args.dry_run:
+        if not (args.call and args.grid):
+            ap.error("wspr trenger --call og --grid (eller --dry-run)")
+        try:
+            uploader = wspr.WsprnetUploader(args.call, args.grid, url=args.url)
+        except ValueError as e:
+            ap.error(str(e))
+    if args.every < 5:
+        ap.error("--every kan ikke være under 5 sekunder")
+    # --dry-run rører aldri tilstandsfila. Uten --watch viser den alt som ligger i
+    # filene nå, så man ser at dekodingen virker. Med --watch bare nye spotter.
+    reader = wspr.SpotReader(Path(args.dir), None if args.dry_run else Path(args.state),
+                             from_start=args.dry_run and not args.watch)
+    svc = wspr.WsprService(reader, uploader)
+    while True:
+        svc.step()
+        if not args.watch:
+            return 0
+        time.sleep(args.every)
 
 
 if __name__ == "__main__":

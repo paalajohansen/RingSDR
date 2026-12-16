@@ -1,5 +1,5 @@
-# Stopper radiod når ingen ring går, og starter den igjen 10 minutter før
-# neste. Se docs/strom.md.
+# Stopper radiod når ingen ring går, og starter den igjen før neste ring
+# (1 time før med --wspr). Se docs/strom.md og docs/wspr.md.
 #
 #   sudo cp config/ringsdr-power.service /etc/systemd/system/
 #   sudo systemctl daemon-reload
@@ -15,7 +15,9 @@ Wants=network-online.target
 [Service]
 Type=simple
 WorkingDirectory=/opt/ringsdr/agent
-ExecStart=/usr/bin/python3 -m ringsdr power --watch
+# --wspr: radiod går fra 1 time før til 1 time etter ringene, så WSPR-kanalene
+# får tid til å samle spotter (docs/wspr.md). Uten --wspr: 10 min før og 15 min etter.
+ExecStart=/usr/bin/python3 -m ringsdr power --watch --wspr
 # Hold radioen på for hånd: sudo touch /run/ringsdr/radio-on (slett fila for å gi styringen tilbake)
 RuntimeDirectory=ringsdr
 RuntimeDirectoryPreserve=yes
