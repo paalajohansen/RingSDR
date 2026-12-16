@@ -1,0 +1,58 @@
+version: "3"
+# RingSDR-strømmen på Synology: Icecast bak en egen nginx med TLS (stream).
+# Rører ikke DSM: nginx lytter på 8443, og ruteren sender ekstern 443 hit.
+#   https://sdr.ringqso.no  ->  ruter 443  ->  NAS 8443 (nginx)  ->  icecast:8000
+# Sertifikatet hentes av acme.sh med DNS-utfordringen hos Domeneshop,
+# så port 80 trenger ikke være åpen.
+#
+# Før første start:
+#   cp domeneshop.env.example domeneshop.env    # fyll inn token og secret
+#   bytt ENDRE-MEG-* i icecast.xml med lange tilfeldige passord
+#   chmod 600 domeneshop.env icecast.xml
+#   sudo docker-compose up -d --build
+# Mottakeren sender med ICECAST_URL=sdr.ringqso.no:443 ICECAST_TLS=1.
+services:
+  icecast:
+    build: .
+    image: ringsdr-icecast:lokal
+    container_name: ringsdr-icecast
+    restart: unless-stopped
+    ports:
+      # Bare for testing på LAN. Ikke videresend 8000 i ruteren.
+      - "8000:8000"
+    volumes:
+      - ./icecast.xml:/etc/icecast2/icecast.xml:ro
+      - ./lytt.html:/usr/share/icecast2/web/lytt.html:ro
+      - ../web/ringsdr-spiller.js:/usr/share/icecast2/web/ringsdr-spiller.js:ro
+
+  acme:
+    image: neilpang/acme.sh:latest
+    container_name: ringsdr-acme
+    restart: unless-stopped
+    env_file: ./domeneshop.env
+    volumes:
+      - ./acme:/acme.sh
+      - ./certs:/certs
+      - ./acme-start.sh:/acme-start.sh:ro
+    entrypoint: ["/bin/sh", "/acme-start.sh"]
+
+  proxy:
+    image: nginx:alpine
+    container_name: ringsdr-proxy
+    restart: unless-stopped
+    depends_on: [icecast, acme]
+    ports:
+      - "8443:8443"
+    volumes:
+      - ./nginx-stream.conf:/etc/nginx/nginx.conf:ro
+      - ./certs:/certs:ro
+    # Venter på sertifikatet, og laster det på nytt hver 6. time (fornyelse).
+    command: ["/bin/sh", "-c", "while [ ! -s /certs/fullchain.pem ]; do echo venter på sertifikat; sleep 10; done; (while true; do sleep 21600; nginx -s reload; done) & exec nginx -g 'daemon off;'"]
+
+# Eget, fast nett, så Docker ikke tar et 172.x-nett som er i bruk på LAN-et
+# eller over VPN (172.17–172.19 er i bruk hos oss).
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: 10.213.47.0/28
