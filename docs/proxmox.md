@@ -151,7 +151,7 @@ Kallesignal og lokator kan endres senere i `/etc/ringsdr/wspr.env`, og så `sudo
 Icecast i VM-en er for å prøve hele lydkjeden lokalt, med samme oppsett som på ringqso.no. Den lytter på port 8000. Passordene er tilfeldige og forskjellige på hver klone, og source-passordet står i `/etc/ringsdr/icecast.env`:
 
 ```bash
-sudo sh -c 'set -a; . /etc/ringsdr/icecast.env; /opt/ringsdr/scripts/ring-til-icecast.sh 3686000 test.mp3'
+sudo sh -c 'set -a; . /etc/ringsdr/icecast.env; /opt/ringsdr/scripts/ring-til-icecast.sh 3686000 test.mp3 12000 lsb'
 # lytt på http://ringsdr-hf.local:8000/test.mp3
 ```
 

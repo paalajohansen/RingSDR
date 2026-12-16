@@ -16,7 +16,7 @@
 ## Dataflyt for én ring
 
 1. **T − 5 min:** Hver agent ser i planen den har hentet, at ring X starter snart. Agenten sender `tune` til sin lokale radiod med frekvens, modus og SSRC.
-2. Agenten leser PCM for kanalen (`pcmcat`), koder den til Opus og legger på tidsstempel (RTP-tid eller GPS/NTP-tid).
+2. Agenten leser PCM for kanalen (`pcmrecord --catmode`), koder den til Opus og legger på tidsstempel (RTP-tid eller GPS/NTP-tid).
 3. Strømmen sendes **utgående** til voteren, enten som RTP/UDP eller SRT, autentisert med en token per sted.
 4. Voteren bufrer strømmene (0,5–1 s), justerer tiden mellom dem, måler SNR per ramme og velger eller vekter, med crossfade ved bytte.
 5. Resultatet kodes til MP3 (og eventuelt Opus) og sendes til Icecast på mountpointet `ring-<id>`.
