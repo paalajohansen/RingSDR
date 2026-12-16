@@ -8,6 +8,8 @@
 # kanalen selv med tune. RADIOD_STATUS og RADIOD_DATA overstyrer hf.local og
 # hf-pcm.local. RINGSDR_BITRATE og RINGSDR_FILTER overstyrer bitraten og
 # ffmpeg-filteret.
+# ICECAST_TLS=1 sender over HTTPS, for eksempel ICECAST_URL=sdr.ringqso.no:443
+# når Icecast står bak en TLS-proxy (synology/).
 set -eu
 
 SSRC=${1:?ssrc mangler}
@@ -39,5 +41,5 @@ pcmrecord --catmode --ssrc "$SSRC" "$DATA" \
      -af "$FILTER" \
      -c:a libmp3lame -b:a "$BITRATE" -ar 24000 \
      -flush_packets 1 \
-     -content_type audio/mpeg -f mp3 \
+     -content_type audio/mpeg -tls "${ICECAST_TLS:-0}" -f mp3 \
      "icecast://source:${ICECAST_PASSORD}@${ICECAST}/${MOUNT}"

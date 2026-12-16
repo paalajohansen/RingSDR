@@ -80,6 +80,18 @@ Vi blir derfor ved MP3 til lytterne. Det virker overalt, og MediaSource støtter
 
 Nginx buffrer svar fra Icecast som standard. Med `proxy_buffering off` går hver bit rett videre. Strømmen må gå via samme domene som ringsiden (`ringqso.no/stream/…`), for Icecast sender ikke CORS-hoder, og uten dem får ikke spilleren lov til å hente strømmen med `fetch()`.
 
+### Kilden kan ikke gå gjennom en HTTP-proxy
+
+ffmpeg sin `icecast://` sender lyden med PUT uten `Content-Length` og uten `Transfer-Encoding: chunked`, slik Icecast 2.4 vil ha det. En HTTP-proxy i nginx (`location` + `proxy_pass`) kan ikke sende en slik body videre. Den ser en tom forespørsel, så Icecast får aldri noen kilde. Det gjelder også med `proxy_request_buffering off`.
+
+Kilden må derfor gå rett til Icecast (port 8000) eller gjennom en ren TCP-proxy som bare pakker ut TLS. Det er det [synology/nginx-stream.conf](../synology/nginx-stream.conf) gjør, med nginx sin `stream`-modul. Både lytterne og kilden bruker da port 443. En TCP-proxy buffrer ingenting og legger ikke til forsinkelse. Ulempene er at `/admin` ikke kan sperres i nginx (bruk et sterkt admin-passord) og at Icecast ser proxyen som klientadresse.
+
+Mottakeren sender da med `ICECAST_URL=sdr.ringqso.no:443` og `ICECAST_TLS=1`.
+
+[config/nginx-stream.conf](../config/nginx-stream.conf) (`location /stream/` på ringqso.no) virker fortsatt for **lytterne**, men ikke for kilden.
+
+Målt utenfra 16.12.2026 via sdr.ringqso.no: rundt 1 s forsinkelse med RingSDR-spilleren, det samme som på LAN.
+
 ### 5. Spilleren på ringsiden
 
 [web/ringsdr-spiller.js](../web/ringsdr-spiller.js) henter strømmen med `fetch()` og legger den i en MediaSource-buffer. Fire ganger i sekundet sjekker den hvor langt bak det nyeste den har mottatt den spiller:

@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="no">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RingSDR – lytt</title>
+<!-- Lytteside for sdr.ringqso.no. Velg strøm med ?m=ring-12.mp3
+     (standard test.mp3). Strømmen hentes fra samme domene, ellers stopper
+     nettleseren fetch() fordi Icecast ikke sender CORS-hoder. -->
+<h1 id="tittel">RingSDR</h1>
+<button id="lytt">▶ Lytt</button>
+<span id="status"></span>
+<audio id="lyd"></audio>
+<script src="ringsdr-spiller.js"></script>
+<script>
+  var m = new URLSearchParams(location.search).get("m") || "test.mp3";
+  if (!/^[A-Za-z0-9._-]+$/.test(m)) m = "test.mp3";
+  document.getElementById("tittel").textContent = "RingSDR – " + m;
+  var knapp = document.getElementById("lytt");
+  var status = document.getElementById("status");
+  var spiller = new RingSDRSpiller(document.getElementById("lyd"), "/" + m, {
+    onstatus: function (s) { status.textContent = s; }
+  });
+  var spiller_paa = false;
+  knapp.onclick = function () {
+    if (spiller_paa) { spiller.stopp(); knapp.textContent = "▶ Lytt"; }
+    else { spiller.start(); knapp.textContent = "■ Stopp"; }
+    spiller_paa = !spiller_paa;
+  };
+  setInterval(function () {
+    if (spiller_paa) status.textContent = "spiller, " + spiller.etterslep().toFixed(1) + " s i bufferen";
+  }, 1000);
+</script>
+</html>

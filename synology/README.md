@@ -1,0 +1,54 @@
+# Icecast på Synology (sdr.ringqso.no)
+
+Icecast i Docker på en Synology-NAS, bak en egen nginx som bare pakker ut TLS. Satt opp og testet ende til ende 16.12.2026: kilden i en LXC-container på Proxmox (`scripts/ring-til-icecast.sh`), lytting fra `https://sdr.ringqso.no/lytt.html`, rundt 1 s forsinkelse.
+
+```
+mottaker ──TLS 443──► ruter ──► NAS 8443 (nginx stream) ──► icecast:8000 ◄── lyttere (samme vei)
+```
+
+| Fil | Hva |
+|---|---|
+| `docker-compose.yml` | Tre tjenester: `icecast`, `acme` (sertifikat) og `proxy` (nginx). Rører ikke DSM: nginx lytter på 8443, og ruteren sender ekstern 443 dit. |
+| `Dockerfile` | Debian trixie med `icecast2`, samme pakke som i Proxmox-malen |
+| `icecast.xml` | Lav forsinkelse (`burst-size` 8192), CORS, `changeowner`. Passordene er plassholdere. |
+| `nginx-stream.conf` | TLS foran Icecast med `stream` (TCP), ikke HTTP-proxy. Se [docs/forsinkelse.md](../docs/forsinkelse.md#kilden-kan-ikke-gå-gjennom-en-http-proxy). |
+| `acme-start.sh` | Henter og fornyer sertifikatet med acme.sh og DNS-utfordringen hos Domeneshop, så port 80 trenger ikke være åpen |
+| `lytt.html` | Lytteside med RingSDR-spilleren. `?m=ring-12.mp3` velger strøm. `web/ringsdr-spiller.js` monteres fra repoet. |
+| `domeneshop.env.example` | Mal for API-nøkkelen til Domeneshop |
+
+## Oppsett
+
+```bash
+cd synology
+cp domeneshop.env.example domeneshop.env    # fyll inn token og secret
+# bytt ENDRE-MEG-* i icecast.xml med lange tilfeldige passord, for eksempel:
+#   openssl rand -base64 24
+chmod 600 domeneshop.env icecast.xml
+sudo docker-compose up -d --build
+```
+
+Videresend ekstern port 443 på ruteren til NAS-en sin port 8443. Port 8000 er bare for testing på LAN og skal ikke videresendes.
+
+Mottakeren sender med:
+
+```bash
+ICECAST_URL=sdr.ringqso.no:443 ICECAST_TLS=1 ICECAST_PASSORD=<source-password> \
+  scripts/ring-til-icecast.sh 3686000 ring-12.mp3 12000 lsb
+```
+
+`domeneshop.env`, `acme/` og `certs/` ligger i `.gitignore`. Det gjør ikke `icecast.xml`, så **ikke commit den etter at passordene er fylt inn**. Kjør gjerne `git update-index --skip-worktree synology/icecast.xml` på NAS-en.
+
+## Det vi lærte
+
+- **Kilden kan ikke gå gjennom en HTTP-proxy.** ffmpeg sender PUT uten `Content-Length` og uten chunked, og nginx sin `proxy_pass` sender da en tom body videre. Derfor `stream` og ikke `http` i nginx.
+- Debian trixie har ikke lenger `mime-support`. Bruk `media-types`.
+- I en container kjører Icecast som root og nekter å starte («should not run as root»). `<changeowner>` må derfor være på.
+- acme.sh nekter nå `--keylength ec-256` uten `--force`. Vi bruker ec-384.
+- Synology setter ACL-er på `/volume1/docker`. Filer i webroot må ha vanlige 644-rettigheter uten ACL, ellers svarer Icecast 404 etter `changeowner`. (`chmod 644` og `synoacltool -del <fil>` om nødvendig.)
+- Docker valgte 172.19.0.0/16 som compose-nett, og det var i bruk over VPN. Nettet er derfor låst til 10.213.47.0/28.
+- Åpnes mp3-adressen rett i Chrome, ligger man rundt 9 s bak. Med `lytt.html` og spilleren er det rundt 1 s.
+
+## Begrensninger
+
+- `/admin` kan ikke sperres i nginx med en TCP-proxy. Bruk et sterkt admin-passord.
+- Icecast ser proxyen som klientadresse, så lytterstatistikk per IP blir feil.
