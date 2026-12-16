@@ -68,7 +68,7 @@ cd /opt/ringsdr/agent && python3 -m ringsdr wspr --dry-run
 
 # 5. opplasting
 sudo mkdir -p /etc/ringsdr
-printf 'RINGSDR_CALL=LB7PJ\nRINGSDR_GRID=JO59jw\n' | sudo tee /etc/ringsdr/wspr.env
+printf 'RINGSDR_CALL=LB7PJ\nRINGSDR_GRID=<LOKATOR>\n' | sudo tee /etc/ringsdr/wspr.env
 sudo cp config/ringsdr-wspr.service /etc/systemd/system/
 sudo cp config/ringsdr-wspr.rotate /etc/logrotate.d/ringsdr-wspr
 sudo systemctl daemon-reload && sudo systemctl enable --now ringsdr-wspr

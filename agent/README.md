@@ -53,7 +53,7 @@ Oppsett og systemd-tjeneste står i `docs/strom.md`. Med `--wspr` står radioen 
 
 ```bash
 python3 -m ringsdr wspr --dry-run                              # vis spottene som ligger der nå
-python3 -m ringsdr wspr --call LB7PJ --grid JO59jw --watch     # last opp fortløpende
+python3 -m ringsdr wspr --call LB7PJ --grid <LOKATOR> --watch     # last opp fortløpende
 ```
 
 Den spør aldri ringqso.no. Oppsett og hvorfor vi ikke sender rett til radioværmeldingen står i `docs/wspr.md`.

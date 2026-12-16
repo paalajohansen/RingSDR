@@ -141,13 +141,13 @@ class FakePost:
 class UploadTest(unittest.TestCase):
     def test_multipart_fields(self):
         post = FakePost("1 out of 1 spot(s) added")
-        up = WsprnetUploader("lb7pj", "JO59jwxx", post=post)
+        up = WsprnetUploader("lb7pj", "AB12cdxx", post=post)
         self.assertEqual(up.upload([parse_all_wspr(LINE, 14096)]), (1, 1))
         url, body, ctype = post.calls[0]
         self.assertEqual(url, "http://wsprnet.org/meptspots.php")
         self.assertIn("boundary=", ctype)
         text = body.decode()
-        for want in ('name="call"\r\n\r\nLB7PJ', 'name="grid"\r\n\r\nJO59jw\r\n', 'name="allmept"; filename=',
+        for want in ('name="call"\r\n\r\nLB7PJ', 'name="grid"\r\n\r\nAB12cd\r\n', 'name="allmept"; filename=',
                      "LA1ABC JO59 37"):
             self.assertIn(want, text)
 

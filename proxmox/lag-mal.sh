@@ -79,7 +79,7 @@ REPO=$(cd "$(dirname "$0")/.." && pwd)
 
 pvesm status --content snippets 2>/dev/null | awk 'NR>1{print $1}' | grep -x "$SNIPPETS" >/dev/null \
     || feil "lageret '$SNIPPETS' tar ikke imot snippets. Skru det på med:
-    pvesm set $SNIPPETS --content \$(pvesm config $SNIPPETS 2>/dev/null | awk '/content/{print \$2}'),snippets
+    pvesm set $SNIPPETS --content $(awk -v s="$SNIPPETS" '$2==s{f=1;next} /^[^ \t]/{f=0} f&&$1=="content"{print $2}' /etc/pve/storage.cfg 2>/dev/null),snippets
 eller i Datacenter → Storage → $SNIPPETS → Content → Snippets."
 pvesm status --storage "$LAGRING" >/dev/null 2>&1 || feil "fant ikke lageret '$LAGRING'"
 
@@ -208,7 +208,7 @@ logg "Malen $VMID ($NAVN) er klar"
 cat <<EOF
 Lag en mottaker med hele USB3-kontrolleren (finn adressen med proxmox/finn-usb.sh):
 
-  proxmox/ny-mottaker.sh --navn ringsdr-hf --usb 0000:03:00.0 --kallesignal LB7PJ --lokator JO59jw
+  proxmox/ny-mottaker.sh --navn ringsdr-hf --usb <adresse fra finn-usb.sh> --kallesignal <KALLESIGNAL> --lokator <LOKATOR>
 
 Logg inn med: ssh $BRUKER@<ip>   (installasjonsloggen ligger i /var/log/ringsdr-installer.log)
 EOF

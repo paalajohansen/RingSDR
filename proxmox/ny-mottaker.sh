@@ -3,7 +3,7 @@
 # RX-888 står i (PCIe-passthrough). Kjøres på Proxmox-verten. Se docs/proxmox.md.
 #
 #   proxmox/ny-mottaker.sh --navn ringsdr-hf --usb 0000:03:00.0 \
-#       --kallesignal LB7PJ --lokator JO59jw
+#       --kallesignal <KALLESIGNAL> --lokator <LOKATOR>
 #
 #   --navn NAVN          navnet på VM-en (blir også vertsnavnet)
 #   --usb ADRESSE        PCI-adressen til USB3-kontrolleren (se proxmox/finn-usb.sh),
@@ -63,7 +63,7 @@ qm status "$VMID" >/dev/null 2>&1 && feil "VM $VMID finnes allerede"
 
 if [ -n "$KALLESIGNAL$LOKATOR" ]; then
     [[ "$KALLESIGNAL" =~ ^[A-Za-z0-9/]{3,12}$ ]] || feil "kallesignalet ser ikke riktig ut: '$KALLESIGNAL'"
-    [[ "$LOKATOR" =~ ^[A-Ra-r]{2}[0-9]{2}([A-Xa-x]{2})?$ ]] || feil "lokatoren må ha 4 eller 6 tegn, som JO59 eller JO59jw: '$LOKATOR'"
+    [[ "$LOKATOR" =~ ^[A-Ra-r]{2}[0-9]{2}([A-Xa-x]{2})?$ ]] || feil "lokatoren må ha 4 eller 6 tegn, som AB12 eller AB12cd: '$LOKATOR'"
     KALLESIGNAL=${KALLESIGNAL^^}
 fi
 

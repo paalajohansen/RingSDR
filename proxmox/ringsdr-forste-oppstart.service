@@ -12,6 +12,10 @@ After=local-fs.target
 [Service]
 Type=oneshot
 ExecStart=/bin/sh -c 'if [ -x /usr/local/sbin/ringsdr-icecast-oppsett ] && [ -f /etc/icecast2/icecast.xml ]; then /usr/local/sbin/ringsdr-icecast-oppsett --nye-passord; fi'
+# Cloud-kjernen har ikke USB-drivere. Ble den ikke fjernet under installasjonen
+# (den kjørte da), fjernes den her, når VM-en har startet med den vanlige.
+# $$ er en vanlig $ for systemd.
+ExecStart=/bin/sh -c 'case "$$(uname -r)" in *cloud*) exit 0;; esac; pk=$$(dpkg-query -W -f="$${Package} " "linux-image-*cloud*" 2>/dev/null); [ -z "$$pk" ] || DEBIAN_FRONTEND=noninteractive apt-get -y -o DPkg::Lock::Timeout=600 purge $$pk || true'
 ExecStart=/bin/sh -c 'mkdir -p /var/lib/ringsdr && touch /var/lib/ringsdr/forste-oppstart-ferdig'
 RemainAfterExit=yes
 

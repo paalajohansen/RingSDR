@@ -6,7 +6,7 @@
 #
 #   sudo scripts/installer-mottaker.sh [valg]
 #
-#   --kallesignal LB7PJ --lokator JO59jw
+#   --kallesignal <KALLESIGNAL> --lokator <LOKATOR>
 #                    skriv /etc/ringsdr/wspr.env og start opplasting til wsprnet
 #   --kilde          bygg ka9q-radio fra kildekoden i stedet for apt-pakkene
 #   --uten-icecast   ikke installer Icecast på maskinen
@@ -47,7 +47,7 @@ feil() { echo "FEIL: $*" >&2; exit 1; }
 
 if [ -n "$KALLESIGNAL$LOKATOR" ]; then
     [[ "$KALLESIGNAL" =~ ^[A-Za-z0-9/]{3,12}$ ]] || feil "kallesignalet ser ikke riktig ut: '$KALLESIGNAL'"
-    [[ "$LOKATOR" =~ ^[A-Ra-r]{2}[0-9]{2}([A-Xa-x]{2})?$ ]] || feil "lokatoren må ha 4 eller 6 tegn, som JO59 eller JO59jw: '$LOKATOR'"
+    [[ "$LOKATOR" =~ ^[A-Ra-r]{2}[0-9]{2}([A-Xa-x]{2})?$ ]] || feil "lokatoren må ha 4 eller 6 tegn, som AB12 eller AB12cd: '$LOKATOR'"
 fi
 
 KILDEMAPPE=$(cd "$(dirname "$0")/.." && pwd)
@@ -75,6 +75,24 @@ logg "Installerer grunnpakker"
     python3 ffmpeg usbutils logrotate libfftw3-bin
 if systemd-detect-virt -q; then
     "${APT[@]}" install --no-install-recommends qemu-guest-agent
+fi
+
+# Debian sine cloud-image har «cloud»-kjernen, og den har ikke USB-drivere
+# (ingen xhci_pci). Uten dem ser ikke VM-en RX-888 på USB3-kontrolleren den
+# får med PCIe-passthrough. Bytt til den vanlige kjernen. Den nye kjernen
+# brukes fra neste oppstart (malen startes jo på nytt som klon).
+if dpkg-query -W -f='${Status}\n' linux-image-cloud-amd64 2>/dev/null | grep '^install ok installed' >/dev/null; then
+    logg "Bytter fra cloud-kjernen til den vanlige kjernen (USB-drivere)"
+    "${APT[@]}" install linux-image-amd64
+    # Den kjørende kjernen spør om den virkelig skal fjernes, og standardsvaret
+    # er nei. Svar på forhånd. Lykkes det ikke, fjernes den ved første oppstart
+    # av klonen (ringsdr-forste-oppstart.service), da med den vanlige kjernen.
+    echo "linux-image-$(uname -r) linux-image-$(uname -r)/prerm/removing-running-kernel-$(uname -r) boolean false" \
+        | debconf-set-selections || true
+    "${APT[@]}" purge 'linux-image-cloud-amd64' 'linux-image-*-cloud-amd64' \
+        || echo "Advarsel: fikk ikke fjernet cloud-kjernen nå, den fjernes ved første oppstart" >&2
+    "${APT[@]}" autoremove --purge || true
+    update-grub || true
 fi
 
 # wsprd fra WSJT-X. jt-decoded (ka9q-radio) kaller `wsprd` fra PATH.
