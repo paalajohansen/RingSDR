@@ -1,0 +1,29 @@
+# Laster WSPR-spotter fra wspr-decoded opp til wsprnet.org. Se docs/wspr.md.
+#
+#   sudo mkdir -p /etc/ringsdr
+#   printf 'RINGSDR_CALL=LB7PJ\nRINGSDR_GRID=JO59jw\n' | sudo tee /etc/ringsdr/wspr.env
+#   sudo cp config/ringsdr-wspr.service /etc/systemd/system/
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now ringsdr-wspr
+#
+# Kallesignalet og lokatoren er mottakerstasjonens, slik de skal stå på wsprnet.
+
+[Unit]
+Description=RingSDR: last opp WSPR-spotter til wsprnet.org
+After=network-online.target wspr-decoded.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=radio
+Group=radio
+EnvironmentFile=/etc/ringsdr/wspr.env
+WorkingDirectory=/opt/ringsdr/agent
+ExecStart=/usr/bin/python3 -m ringsdr wspr --watch --call ${RINGSDR_CALL} --grid ${RINGSDR_GRID}
+# Tilstandsfila (hvor langt vi har lest) ligger i /var/lib/ringsdr.
+StateDirectory=ringsdr
+Restart=always
+RestartSec=30
+
+[Install]
+WantedBy=multi-user.target

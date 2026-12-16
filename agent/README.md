@@ -45,7 +45,18 @@ python3 -m ringsdr power                  # vis om radioen skal stå på nå, og
 sudo python3 -m ringsdr power --watch --dry-run
 ```
 
-Oppsett og systemd-tjeneste står i `docs/strom.md`.
+Oppsett og systemd-tjeneste står i `docs/strom.md`. Med `--wspr` står radioen på fra 60 minutter før til 60 minutter etter ringene.
+
+## WSPR
+
+`python3 -m ringsdr wspr` leser spottene `wspr-decoded` (ka9q-radio) skriver i `/var/lib/ka9q-radio/wspr/<ssrc>/ALL_WSPR.TXT`, retter frekvensen og laster dem opp til wsprnet.org.
+
+```bash
+python3 -m ringsdr wspr --dry-run                              # vis spottene som ligger der nå
+python3 -m ringsdr wspr --call LB7PJ --grid JO59jw --watch     # last opp fortløpende
+```
+
+Den spør aldri ringqso.no. Oppsett og hvorfor vi ikke sender rett til radioværmeldingen står i `docs/wspr.md`.
 
 ## Hvordan API-et brukes
 

@@ -5,6 +5,7 @@
 - [ ] ka9q-radio installert og radiod kjører på 64,8 MSPS med `config/radiod@ringsdr-hf.conf`
 - [ ] Måle temperaturen på RX-888 over et døgn, med og uten vifte
 - [ ] Verifisere `tune`- og `pcmcat`-syntaks, samplingsrater og byte-rekkefølge
+- [ ] WSPR: `wspr-decoded` og `ringsdr wspr --dry-run` på Jokerud, så opplasting til wsprnet og sjekk av spottene på wspr.live (se [wspr.md](wspr.md))
 - [ ] Teste `ringsdr power`: hvor lang tid tar en kald start av radiod, og hvor mye kaldere blir RX-888 når radiod står?
 - [ ] Manuell kjede `pcmcat | ffmpeg → Icecast` for én ring
 - [ ] Icecast bak HTTPS på ringqso.no med `config/icecast-ringsdr.xml` og `config/nginx-stream.conf`, og `web/ringsdr-spiller.js` på én ringside
