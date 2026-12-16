@@ -1,0 +1,19 @@
+# Kjører én gang på hver ny klone av Proxmox-malen (docs/proxmox.md):
+# nye Icecast-passord, så ikke alle mottakerne har de samme som malen.
+# proxmox/klargjor-mal.sh sletter merket, så det skjer på første oppstart
+# etter kloning. SSH-nøklene lager cloud-init på nytt selv.
+
+[Unit]
+Description=RingSDR: nye passord på første oppstart av en klone
+ConditionPathExists=!/var/lib/ringsdr/forste-oppstart-ferdig
+Before=icecast2.service
+After=local-fs.target
+
+[Service]
+Type=oneshot
+ExecStart=/bin/sh -c 'if [ -x /usr/local/sbin/ringsdr-icecast-oppsett ] && [ -f /etc/icecast2/icecast.xml ]; then /usr/local/sbin/ringsdr-icecast-oppsett --nye-passord; fi'
+ExecStart=/bin/sh -c 'mkdir -p /var/lib/ringsdr && touch /var/lib/ringsdr/forste-oppstart-ferdig'
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target
