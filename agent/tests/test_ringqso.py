@@ -1,6 +1,7 @@
 import json
 import threading
 import unittest
+from dataclasses import replace
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -139,6 +140,14 @@ class PlanTest(unittest.TestCase):
         self.assertTrue(s.should_listen(datetime(2026, 11, 29, 17, 55, tzinfo=timezone.utc)))
         self.assertFalse(parse_session(TODAY[1]).should_listen(datetime(2026, 11, 29, 8, 30, tzinfo=timezone.utc)))
         self.assertTrue(parse_session(SESSION_12).should_listen(datetime(2026, 11, 29, 0, 0, tzinfo=timezone.utc)))
+
+    def test_never_started_ring_gives_up_after_three_hours(self):
+        s = parse_session(TODAY[0])  # planlagt, starter 18:00 UTC
+        self.assertTrue(s.should_listen(datetime(2026, 11, 29, 20, 59, tzinfo=timezone.utc)))
+        self.assertFalse(s.should_listen(datetime(2026, 11, 29, 21, 0, tzinfo=timezone.utc)))
+        # Startes den sent likevel, lytter vi.
+        late = replace(s, status="active")
+        self.assertTrue(late.should_listen(datetime(2026, 11, 29, 22, 0, tzinfo=timezone.utc)))
 
     def test_outside_receiver_range(self):
         now = datetime(2026, 11, 29, 18, 0, tzinfo=timezone.utc)
