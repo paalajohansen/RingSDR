@@ -1,33 +1,32 @@
 # Lydkjeden
 
 ```
-RX-888 → radiod → RTP-multicast (LAN) → pcmcat → koder → [voter] → Icecast → <audio>
+RX-888 → radiod → RTP-multicast (LAN) → pcmrecord --catmode → koder → [voter] → Icecast → <audio>
 ```
 
 ## 1. Ut av ka9q-radio
 
 - radiod sender hver kanal som en RTP-strøm med multicast på LAN. Kanalen identifiseres med en **SSRC**, og vi bruker frekvensen i Hz som SSRC, for eksempel `3686000`.
 - Kanaler opprettes dynamisk med `tune`.
-- `pcmcat` skriver ren PCM fra én SSRC til stdout.
+- `pcmrecord --catmode` skriver ren PCM fra én SSRC til stdout. `pcmcat` fantes i eldre versjoner, men er borte i ka9q-radio 2026.12.09.
 
-Eksempel (testet ikke ennå, så flaggene må sjekkes mot versjonen av ka9q-radio vi bruker):
+Målt hos Pål 16.12.2026 med ka9q-radio 2026.12.09:
 
 ```bash
-tune -r hf.local -s 3686000 -f 3.686m -m lsb
-pcmcat -2 hf.local 3686000 > ring.pcm
+tune -r hf.local -s 3686000 -f 3686000 -m lsb -R 12000
+pcmrecord --catmode --ssrc 3686000 hf-pcm.local > ring.pcm
 ```
 
-**Må verifiseres:**
-- Samplingsraten per modus. SSB-presets er typisk 12 kHz og FM typisk 24 kHz.
-- Byte-rekkefølgen fra `pcmcat`, altså s16le eller s16be.
-- Nøyaktig syntaks for `tune` og `pcmcat`, som er endret flere ganger.
+- Utdata er s16 i maskinens byte-rekkefølge, altså **s16le** på x86, mono, **12 kHz** med `-R 12000`.
+- `pcmrecord` leser fra datagruppa (`data =` i radiod-oppsettet, hos oss `hf-pcm.local`), ikke fra statusgruppa `hf.local`.
+- Samplingsraten for FM er ikke målt ennå.
 
 ## 2. Direkte til Icecast (fase 1, ett sted, uten voter)
 
-Kommandoen ligger i [scripts/ring-til-icecast.sh](../scripts/ring-til-icecast.sh):
+Kommandoen ligger i [scripts/ring-til-icecast.sh](../scripts/ring-til-icecast.sh). Med modus som fjerde argument lager den kanalen selv med `tune`. Kjeden spiller til Icecast hos Pål.
 
 ```bash
-pcmcat -2 hf.local 3686000 \
+pcmrecord --catmode --ssrc 3686000 hf-pcm.local \
  | ffmpeg -fflags +nobuffer -probesize 32 -analyzeduration 0 \
    -f s16le -ar 12000 -ac 1 -i - \
    -af "highpass=f=200,lowpass=f=2800,speechnorm=e=6.25:r=0.00001:l=1" \

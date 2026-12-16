@@ -4,12 +4,12 @@
 - [ ] RX-888 MkII på Jokerud med beskyttelse, MW-filter og 30 MHz lavpass
 - [ ] ka9q-radio installert og radiod kjører på 64,8 MSPS med `config/radiod@ringsdr-hf.conf`
 - [ ] Måle temperaturen på RX-888 over et døgn, med og uten vifte
-- [ ] Verifisere `tune`- og `pcmcat`-syntaks, samplingsrater og byte-rekkefølge
+- [x] Verifisere `tune`- og `pcmcat`-syntaks, samplingsrater og byte-rekkefølge (`pcmcat` er borte, vi bruker `pcmrecord --catmode`: s16le, 12 kHz)
 - [ ] WSPR: `wspr-decoded` og `ringsdr wspr --dry-run` på Jokerud, så opplasting til wsprnet og sjekk av spottene på wspr.live (se [wspr.md](wspr.md))
 - [ ] Teste `ringsdr power`: hvor lang tid tar en kald start av radiod, og hvor mye kaldere blir RX-888 når radiod står?
 - [x] Proxmox: RX-888 i privilegert LXC, 64,8 Msps og 11 WSPR-kanaler uten tap (se [proxmox.md](proxmox.md#lxc-container))
 - [ ] Proxmox: sjekke at RX-888 går uten tap over et døgn i LXC
-- [ ] Manuell kjede `pcmcat | ffmpeg → Icecast` for én ring
+- [x] Manuell kjede `pcmrecord --catmode | ffmpeg → Icecast` for én ring
 - [ ] Icecast bak HTTPS på ringqso.no med `config/icecast-ringsdr.xml` og `config/nginx-stream.conf`, og `web/ringsdr-spiller.js` på én ringside
 - [ ] Måle forsinkelsen fra båndet til nettleseren på PC og mobil (mål: cirka 3 s) og prøve `speechnorm` med øret
 

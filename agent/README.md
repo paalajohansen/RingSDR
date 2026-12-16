@@ -1,6 +1,6 @@
 # RingSDR-agent
 
-Første del av agenten som skal kjøre på hver mottakerplass (se `docs/agent.md`): den henter dagens ringer fra JSON-API-et på ringqso.no og regner ut hva mottakeren skal stilles inn på. Selve `tune`/`pcmcat` mot radiod kommer senere.
+Første del av agenten som skal kjøre på hver mottakerplass (se `docs/agent.md`): den henter dagens ringer fra JSON-API-et på ringqso.no og regner ut hva mottakeren skal stilles inn på. Selve `tune`/`pcmrecord` mot radiod kommer senere.
 
 Bare Python-standardbiblioteket, Python 3.9 eller nyere.
 

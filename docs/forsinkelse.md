@@ -31,7 +31,7 @@ Målt 2026-11-29 med Icecast 2.4.4, ffmpeg og Chromium på én maskin, altså ut
 
 I virkeligheten kommer dette i tillegg:
 
-- radiod og `pcmcat`: trolig under 0,1 s (ikke målt)
+- radiod og `pcmrecord --catmode`: trolig under 0,1 s (ikke målt)
 - Internett og HTTPS: 0,1–0,5 s
 - Mobilnett og svake Wi-Fi: spilleren legger seg da høyere i bufferen, opptil `maks` (2 s)
 
