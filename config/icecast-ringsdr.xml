@@ -23,7 +23,7 @@
     <source-timeout>10</source-timeout>
   </limits>
 
-  <!-- Gjelder alle mountpoints (ring-12.mp3, ring-12-jokerud.mp3 osv.). -->
+  <!-- Gjelder alle mountpoints (3686.mp3, 3686-jokerud.mp3 osv.). -->
   <mount type="default">
     <burst-size>8192</burst-size>
     <queue-size>131072</queue-size>

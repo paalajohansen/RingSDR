@@ -18,7 +18,7 @@
  *
  * Bruk:
  *   const s = new RingSDRSpiller(document.querySelector("audio"),
- *                                "/stream/ring-12.mp3");
+ *                                "/stream/3686.mp3");
  *   knapp.onclick = () => s.start();   // må startes av et klikk
  *   s.stopp();
  *

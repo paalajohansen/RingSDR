@@ -2,7 +2,11 @@
 # Strøm én ring fra radiod til Icecast med lav forsinkelse (fase 1, uten voter).
 #
 #   ICECAST_PASSORD=... scripts/ring-til-icecast.sh <ssrc> <mountpoint> [samplingsrate] [modus]
-#   ICECAST_PASSORD=... scripts/ring-til-icecast.sh 3686000 ring-12.mp3 12000 lsb
+#   ICECAST_PASSORD=... scripts/ring-til-icecast.sh 3686000 3686.mp3 12000 lsb
+#
+# Mountpointet er frekvensen i kHz (3686.mp3). Agenten (ringsdr power --stream)
+# starter skriptet selv for hver ring. RINGSDR_NAVN blir stream-navnet i
+# Icecast, for eksempel navnet på ringen.
 #
 # Hvert flagg er forklart i docs/forsinkelse.md. Med modus lager skriptet
 # kanalen selv med tune. RADIOD_STATUS og RADIOD_DATA overstyrer hf.local og
@@ -41,5 +45,6 @@ pcmrecord --catmode --ssrc "$SSRC" "$DATA" \
      -af "$FILTER" \
      -c:a libmp3lame -b:a "$BITRATE" -ar 24000 \
      -flush_packets 1 \
+     -ice_name "${RINGSDR_NAVN:-RingSDR $MOUNT}" \
      -content_type audio/mpeg -tls "${ICECAST_TLS:-0}" -f mp3 \
      "icecast://source:${ICECAST_PASSORD}@${ICECAST}/${MOUNT}"

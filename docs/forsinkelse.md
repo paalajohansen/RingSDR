@@ -109,7 +109,7 @@ Bruk på ringsiden (se [web/eksempel.html](../web/eksempel.html)):
 <audio id="lyd"></audio>
 <script src="/js/ringsdr-spiller.js"></script>
 <script>
-  const spiller = new RingSDRSpiller(document.getElementById("lyd"), "/stream/ring-12.mp3");
+  const spiller = new RingSDRSpiller(document.getElementById("lyd"), "/stream/3686.mp3");
   document.getElementById("lytt").onclick = () => spiller.start();
 </script>
 ```

@@ -24,6 +24,7 @@ services:
       - ./icecast.xml:/etc/icecast2/icecast.xml:ro
       - ./lytt.html:/usr/share/icecast2/web/lytt.html:ro
       - ../web/ringsdr-spiller.js:/usr/share/icecast2/web/ringsdr-spiller.js:ro
+      - ../web/ringsdr-knapp.js:/usr/share/icecast2/web/ringsdr-knapp.js:ro
 
   acme:
     image: neilpang/acme.sh:latest

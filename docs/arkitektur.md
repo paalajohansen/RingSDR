@@ -19,8 +19,8 @@
 2. Agenten leser PCM for kanalen (`pcmrecord --catmode`), koder den til Opus og legger på tidsstempel (RTP-tid eller GPS/NTP-tid).
 3. Strømmen sendes **utgående** til voteren, enten som RTP/UDP eller SRT, autentisert med en token per sted.
 4. Voteren bufrer strømmene (0,5–1 s), justerer tiden mellom dem, måler SNR per ramme og velger eller vekter, med crossfade ved bytte.
-5. Resultatet kodes til MP3 (og eventuelt Opus) og sendes til Icecast på mountpointet `ring-<id>`.
-6. Ringsiden spiller av `/stream/ring-<id>.mp3`, og status hentes fra Icecasts `status-json.xsl`.
+5. Resultatet kodes til MP3 (og eventuelt Opus) og sendes til Icecast på mountpointet `<kHz>.mp3`, for eksempel `3686.mp3`.
+6. Ringsiden spiller av `3686.mp3` på sdr.ringqso.no med playknappen `web/ringsdr-knapp.js`, og status hentes fra Icecasts `status-json.xsl`.
 7. **T slutt + margin:** Agentene stopper kanalen og strømmen. Opptaket, hvis det er slått på, knyttes til loggen på ringqso.no.
 
 ## Tillitsmodell
