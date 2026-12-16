@@ -1,0 +1,96 @@
+#!/usr/bin/python3
+"""Setter Icecast opp for lav forsinkelse og lager eventuelt nye passord.
+
+    ringsdr-icecast-oppsett [--nye-passord] [/etc/icecast2/icecast.xml]
+
+- burst-size og queue-size settes som i config/icecast-ringsdr.xml
+  (se docs/forsinkelse.md), også for alle mountpoints.
+- --nye-passord lager nye tilfeldige passord for source, relay og admin og
+  skriver source-passordet til /etc/ringsdr/icecast.env, slik
+  scripts/ring-til-icecast.sh vil ha det. Brukes av installasjonen og ved
+  første oppstart av hver klone av Proxmox-malen.
+
+Fila endres som tekst, så kommentarene i Debian-oppsettet blir stående.
+Skriptet kan kjøres flere ganger.
+"""
+import os
+import re
+import secrets
+import subprocess
+import sys
+
+BURST = "8192"
+QUEUE = "131072"
+MOUNT = """
+    <!-- RingSDR: lav forsinkelse på alle mountpoints (docs/forsinkelse.md) -->
+    <mount type="default">
+        <burst-size>%s</burst-size>
+        <queue-size>%s</queue-size>
+    </mount>
+""" % (BURST, QUEUE)
+ENV = "/etc/ringsdr/icecast.env"
+
+
+def sett_tagg(tekst: str, tagg: str, verdi: str, innenfor: str) -> str:
+    """Setter <tagg> inne i første <innenfor>-blokk, eller legger den til."""
+    blokk = re.search(r"<%s>(.*?)</%s>" % (innenfor, innenfor), tekst, re.S)
+    if not blokk:
+        raise SystemExit("fant ikke <%s> i icecast.xml" % innenfor)
+    inni = blokk.group(1)
+    ny = "<%s>%s</%s>" % (tagg, verdi, tagg)
+    if re.search(r"<%s>.*?</%s>" % (tagg, tagg), inni, re.S):
+        inni = re.sub(r"<%s>.*?</%s>" % (tagg, tagg), ny, inni, count=1, flags=re.S)
+    else:
+        inni = inni.rstrip() + "\n        " + ny + "\n    "
+    return tekst[: blokk.start(1)] + inni + tekst[blokk.end(1):]
+
+
+def main() -> int:
+    args = [a for a in sys.argv[1:] if not a.startswith("--")]
+    nye_passord = "--nye-passord" in sys.argv
+    sti = args[0] if args else "/etc/icecast2/icecast.xml"
+
+    with open(sti, encoding="utf-8") as f:
+        tekst = f.read()
+    gammel = tekst
+
+    tekst = sett_tagg(tekst, "burst-size", BURST, "limits")
+    tekst = sett_tagg(tekst, "queue-size", QUEUE, "limits")
+    uten_kommentarer = re.sub(r"<!--.*?-->", "", tekst, flags=re.S)
+    if not re.search(r'<mount\s+type="default"', uten_kommentarer):
+        tekst = tekst.replace("</icecast>", MOUNT + "</icecast>", 1)
+
+    if nye_passord:
+        kilde = secrets.token_urlsafe(18)
+        for tagg, verdi in (
+            ("source-password", kilde),
+            ("relay-password", secrets.token_urlsafe(18)),
+            ("admin-password", secrets.token_urlsafe(18)),
+        ):
+            tekst = sett_tagg(tekst, tagg, verdi, "authentication")
+        os.makedirs(os.path.dirname(ENV), exist_ok=True)
+        fd = os.open(ENV, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        with os.fdopen(fd, "w") as f:
+            f.write("# Laget av ringsdr-icecast-oppsett. Brukes av scripts/ring-til-icecast.sh.\n")
+            f.write("ICECAST_URL=localhost:8000\n")
+            f.write("ICECAST_PASSORD=%s\n" % kilde)
+        os.chmod(ENV, 0o600)
+
+    if tekst != gammel:
+        st = os.stat(sti)
+        ny = sti + ".ringsdr-ny"
+        with open(ny, "w", encoding="utf-8") as f:
+            f.write(tekst)
+        os.chown(ny, st.st_uid, st.st_gid)
+        os.chmod(ny, st.st_mode & 0o7777)
+        os.replace(ny, sti)
+        aktiv = subprocess.run(["systemctl", "is-active", "--quiet", "icecast2"],
+                               stderr=subprocess.DEVNULL).returncode == 0
+        if aktiv:
+            subprocess.run(["systemctl", "restart", "icecast2"], check=False)
+        print("Oppdaterte", sti)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -12,6 +12,8 @@
 Description=RingSDR: last opp WSPR-spotter til wsprnet.org
 After=network-online.target wspr-decoded.service
 Wants=network-online.target
+# Starter ikke før kallesignal og lokator er satt (Proxmox-malen har ikke fila).
+ConditionPathExists=/etc/ringsdr/wspr.env
 
 [Service]
 Type=simple
