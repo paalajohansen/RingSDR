@@ -17,8 +17,20 @@ mottaker ──TLS 443──► ruter ──► NAS 8443 (nginx stream) ──�
 | `lytt.html` | Lytteside med RingSDR-spilleren. `?m=3686.mp3` velger strøm. `web/ringsdr-spiller.js` monteres fra repoet. |
 | `../web/ringsdr-knapp.js` | Playknappen til ringqso.no, `https://sdr.ringqso.no/ringsdr-knapp.js`. Se under. |
 | `domeneshop.env.example` | Mal for API-nøkkelen til Domeneshop |
+| `installer-nas.sh` | Installerer, gjenoppretter og oppdaterer alt over på en Synology. Se [docs/nas.md](../docs/nas.md). |
 
 ## Oppsett
+
+**Ny NAS, gjenoppretting eller oppdatering: følg [docs/nas.md](../docs/nas.md).** Det er én kommando på NAS-en:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/paalajohansen/ringsdr/main/synology/installer-nas.sh -o installer-nas.sh
+sudo bash installer-nas.sh
+```
+
+`installer-nas.sh` henter koden fra GitHub til `/volume1/docker/ringsdr/kode`, lager `icecast.xml` med passordene fra `/volume1/docker/ringsdr/ringsdr-nas.env` og starter alt med `docker-compose -p ringsdr`. Passordene, Domeneshop-nøkkelen og sertifikatet ligger utenfor `kode/`, så samme kommando oppdaterer.
+
+For hånd, uten skriptet:
 
 ```bash
 cd synology
