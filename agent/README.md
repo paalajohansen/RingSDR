@@ -23,7 +23,7 @@ Tid       Frekvens  Modus     Status     Lytt Ring
 19:00    3.650 MHz  SSB (lsb) planlagt   ja   Søndagsringen (#12)
 ```
 
-«Lytt» betyr at mottakeren skal være stilt inn nå: ringen pågår, eller den er planlagt og starter om 15 minutter eller mindre. Streamen starter altså 15 minutter før planlagt start, eller så snart noen trykker start på ringqso.no.
+«Lytt» betyr at mottakeren skal være stilt inn nå: ringen pågår, eller den er planlagt og starter om 60 minutter eller mindre. Streamen starter altså 60 minutter før planlagt start, eller så snart noen trykker start på ringqso.no.
 
 ## Hvor ofte agenten spør
 

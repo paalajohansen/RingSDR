@@ -11,8 +11,8 @@ from datetime import datetime, timedelta, timezone
 from typing import Any, Optional
 
 # Hvor lenge før starttid agenten stiller inn mottakeren og starter strømmen
-# (Pål, 16.12.2026: 15 min).
-PRE_ROLL = timedelta(minutes=15)
+# (Pål, 17.12.2026: 60 min, samtidig med WSPR. Var 15 min før.)
+PRE_ROLL = timedelta(minutes=60)
 
 # En planlagt ring som ikke er startet så lenge etter starttid, regnes som
 # avlyst. Det samme som ringqso.no gjør med en ring som aldri blir stoppet.
@@ -50,7 +50,7 @@ class RingSession:
     def should_listen(self, now: datetime) -> bool:
         """Skal mottakeren være stilt inn på denne ringen nå?
 
-        Ja når ringen pågår, og fra 15 minutter før starttid for en planlagt
+        Ja når ringen pågår, og fra 60 minutter før starttid for en planlagt
         ring. Nei når den er avsluttet. Det finnes ingen sluttid i API-et, så
         en planlagt ring som ikke er startet, lyttes på til den blir startet
         eller avsluttet, men høyst 3 timer etter starttid. Da regnes den som

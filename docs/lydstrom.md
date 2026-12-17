@@ -54,7 +54,7 @@ pcmrecord --catmode --ssrc 3686000 hf-pcm.local \
 - Icecast2 på samme server som ringqso.no, eller på en egen server, bak HTTPS-proxy (`ringqso.no/stream/…` → `localhost:8000`). Proxyen må ha `proxy_buffering off`. Se [config/nginx-stream.conf](../config/nginx-stream.conf).
 - `burst-size` må ned fra 65535 til 8192 byte (cirka 1 s på 64 kbit/s), ellers ligger nye lyttere 8 sekunder bak. Se [config/icecast-ringsdr.xml](../config/icecast-ringsdr.xml).
 - Ett mountpoint per ring, oppkalt etter frekvensen i kHz: `3686.mp3` for 3686 kHz, `3686.5.mp3` for 3686,5 kHz (Pål, 16.12.2026). ringqso.no kjenner frekvensen og kan lage adressen selv, og navnet passer med SSRC. To ringer på samme frekvens samtidig deler strømmen.
-- `ringsdr power --watch --stream` starter `scripts/ring-til-icecast.sh` for hver ring 15 minutter før start (eller når ringen startes) og stopper den når ringen er avsluttet. Dør skriptet, startes det igjen etter 5 s, så 10, 20 … opp til 2 min. Navnet på ringen blir stream-navnet i Icecast (`RINGSDR_NAVN`). Adressen og passordet til Icecast leses fra `/etc/ringsdr/icecast.env`.
+- `ringsdr power --watch --stream` starter `scripts/ring-til-icecast.sh` for hver ring 60 minutter før start (Pål, 17.12.2026) (eller når ringen startes) og stopper den når ringen er avsluttet. Dør skriptet, startes det igjen etter 5 s, så 10, 20 … opp til 2 min. Navnet på ringen blir stream-navnet i Icecast (`RINGSDR_NAVN`). Adressen og passordet til Icecast leses fra `/etc/ringsdr/icecast.env`.
 - Icecast på Synology tillater 10 kilder samtidig (`<sources>`).
 - Vi kan i tillegg ha et mountpoint per mottakerplass, `3686-<sted>.mp3`, slik at lytterne kan velge sted manuelt.
 - `status-json.xsl` viser aktive mountpoints og antall lyttere, og ringsiden bruker den.
