@@ -179,7 +179,12 @@ def power_main(args: argparse.Namespace) -> int:
     # under får stoppet strømmene.
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
     streams = None
-    if args.stream:
+    if args.stream and not os.environ.get("ICECAST_PASSORD") and not ctl.dry_run:
+        # En ny stasjon kan settes opp uten passord (bare WSPR). Da prøver vi
+        # ikke å strømme, i stedet for å starte et skript som feiler hvert minutt.
+        log.warning("ICECAST_PASSORD mangler i /etc/ringsdr/icecast.env, så ringene strømmes ikke "
+                    "(sett det med scripts/sett-stasjon.sh --passord-stdin)")
+    elif args.stream:
         streams = StreamManager(launch_script(Path(args.stream_script)), dry_run=ctl.dry_run,
                                 receiver=os.environ.get("RINGSDR_MOTTAKER"))
     last_reason = None

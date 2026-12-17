@@ -145,6 +145,8 @@ sudo nano /etc/ringsdr/icecast.env        # ICECAST_PASSORD=<nytt kildepassord>
 sudo systemctl restart ringsdr-power
 ```
 
+På stasjoner laget med `proxmox/ny-stasjon.sh` ([ny-stasjon.md](ny-stasjon.md)) går det også slik, i containeren: `/opt/ringsdr/scripts/sett-stasjon.sh --passord-stdin`. Den spør ikke, men leser passordet fra neste linje du skriver.
+
 Domeneshop-nøkkelen og admin-passordet kan alltid lages på nytt, så de er ikke kritiske.
 
 ## Hva ligger hvor
