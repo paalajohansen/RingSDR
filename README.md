@@ -39,6 +39,7 @@ ringqso.no vet allerede når hver ring går, på hvilken frekvens og i hvilken m
 | [web/ringsdr-spiller.js](web/ringsdr-spiller.js) | Spiller med lav forsinkelse til ringsiden |
 | [docs/voter.md](docs/voter.md) | Synkronisering av flere mottakere og valg av beste signal |
 | [docs/agent.md](docs/agent.md) | Programvaren på hver mottakerplass: selvoppdatering, sikkerhet, heartbeat |
+| [docs/oppdatering.md](docs/oppdatering.md) | Hvordan mottakeren henter ny kode fra GitHub selv (git-klone og timer) |
 | [docs/strom.md](docs/strom.md) | Strømsparing: radiod står når ingen ring går |
 | [docs/wspr.md](docs/wspr.md) | WSPR på alle bånd fra 1 time før til 1 time etter ringene, lastet opp til wsprnet |
 | [docs/proxmox.md](docs/proxmox.md) | RingSDR på Proxmox: VM-mal med hele USB3-kontrolleren, eller privilegert LXC når kontrolleren ikke kan gis bort |

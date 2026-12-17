@@ -1,0 +1,10 @@
+# Henter ny RingSDR-kode fra GitHub. Startes av ringsdr-oppdater.timer.
+# Se docs/oppdatering.md.
+[Unit]
+Description=RingSDR: hent ny kode fra GitHub
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/opt/ringsdr/scripts/oppdater-mottaker.sh
