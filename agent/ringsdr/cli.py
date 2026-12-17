@@ -6,7 +6,7 @@
     python -m ringsdr today --watch    # oppdater fortløpende (status hvert minutt)
     python -m ringsdr power            # vis om radioen skal stå på nå
     python -m ringsdr power --watch    # skru radioen av og på etter ringplanen
-    python -m ringsdr power --watch --wspr   # radioen på fra 1 t før til 1 t etter ringene
+    python -m ringsdr power --watch --wspr   # radioen står på til 1 t etter ringene
     python -m ringsdr power --watch --stream # og én Icecast-strøm per ring (3686.mp3 for 3686 kHz)
     python -m ringsdr wspr --call LB7PJ --grid <LOKATOR> --watch   # WSPR-spotter til wsprnet
 """
@@ -85,9 +85,9 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--interval", type=float, default=MIN_INTERVAL_S, help=interval_help)
     p.add_argument("--service", default="radiod@ringsdr-hf")
     p.add_argument("--wspr", action="store_true",
-                   help="WSPR rundt ringene: radioen på 60 min før og står 60 min etter (se docs/wspr.md)")
+                   help="WSPR rundt ringene: radioen står 60 min etter (den skrus uansett på 65 min før) (se docs/wspr.md)")
     p.add_argument("--warmup", type=float, default=None,
-                   help="minutter før start radioen skrus på (20, eller 60 med --wspr)")
+                   help="minutter før start radioen skrus på (65: strømmen og kanalen starter 60 min før)")
     p.add_argument("--linger", type=float, default=None,
                    help="minutter radioen står på etter siste ring (15, eller 60 med --wspr)")
     p.add_argument("--min-off", type=float, default=30, help="skru bare av hvis den får stå av minst så mange minutter (30)")
@@ -153,7 +153,7 @@ def main(argv: list[str] | None = None) -> int:
 
 def power_main(args: argparse.Namespace) -> int:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
-    warmup = args.warmup if args.warmup is not None else (60 if args.wspr else 20)
+    warmup = args.warmup if args.warmup is not None else 65
     linger = args.linger if args.linger is not None else (60 if args.wspr else 15)
     policy = PowerPolicy(
         warmup=timedelta(minutes=warmup),

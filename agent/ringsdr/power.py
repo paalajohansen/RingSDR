@@ -6,9 +6,9 @@ USB-strømmen til RX-888 kuttes ikke.
 
 Reglene (se docs/strom.md):
 
-* **Oppvarming:** Radioen skrus på ``warmup`` (20 min) før en ring starter,
+* **Oppvarming:** Radioen skrus på ``warmup`` (65 min) før en ring starter,
   så RX-888 har fått fastvare og radiod er klar lenge før kanalen stilles inn
-  15 minutter før start.
+  60 minutter før start.
 * **Nedetid:** Når siste ring er avsluttet, står radioen på i ``linger``
   (15 min) til, i tilfelle ringen fortsetter eller noen starter den på nytt.
 * **Ikke av og på hele tiden:** Radioen skrus bare av hvis den får stå av i
@@ -42,7 +42,7 @@ RX888_RUNNING = "00f1"
 
 @dataclass(frozen=True)
 class PowerPolicy:
-    warmup: timedelta = timedelta(minutes=20)
+    warmup: timedelta = timedelta(minutes=65)
     linger: timedelta = timedelta(minutes=15)
     min_off: timedelta = timedelta(minutes=30)
     # Hvor gammel planen kan være før vi ikke stoler på den lenger.
