@@ -4,7 +4,8 @@ import unittest
 from array import array
 
 from ringsdr import tidskode
-from ringsdr.mikser import BLOCK, RATE, Selector, Timeline, call_from_tag, group_inputs, mix
+from ringsdr.mikser import (BLOCK, RATE, Selector, Timeline, build_status, call_from_tag,
+                            group_inputs, mix)
 from ringsdr.streams import mount_name
 from ringsdr.tidsstempel import Clock, Marker, SnrEstimator
 
@@ -134,6 +135,19 @@ class NamesTest(unittest.TestCase):
                                        "7088.5-lb7pj.mp3", "lytt.html"]),
                          {"3686": ["3686-la1abc.mp3", "3686-lb7pj.mp3"],
                           "7088.5": ["7088.5-lb7pj.mp3"]})
+
+
+class StatusTest(unittest.TestCase):
+    def test_mixed_and_plain(self):
+        class Fake:
+            def status(self, sources):
+                return {"freq_khz": "3686", "mount": "3686.mp3", "receivers": []}
+        sources = {"3686.mp3": {}, "3686-lb7pj.mp3": {}, "7088.mp3": {"listeners": 3}}
+        st = build_status({"3686": Fake()}, sources, 1.5)
+        self.assertEqual(st["delay_s"], 1.5)
+        self.assertEqual([r["mount"] for r in st["rings"]], ["3686.mp3", "7088.mp3"])
+        self.assertEqual(st["rings"][1]["mixed"], False)
+        self.assertEqual(st["rings"][1]["listeners"], 3)
 
 
 if __name__ == "__main__":
