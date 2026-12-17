@@ -45,6 +45,7 @@ ringqso.no vet allerede når hver ring går, på hvilken frekvens og i hvilken m
 | [docs/wspr.md](docs/wspr.md) | WSPR på alle bånd fra 1 time før til 1 time etter ringene, lastet opp til wsprnet |
 | [docs/proxmox.md](docs/proxmox.md) | RingSDR på Proxmox: VM-mal med hele USB3-kontrolleren, eller privilegert LXC når kontrolleren ikke kan gis bort |
 | [synology/README.md](synology/README.md) | Icecast på Synology bak sdr.ringqso.no, med TLS for både kilden og lytterne |
+| [docs/nas.md](docs/nas.md) | Trinn for trinn: sette opp NAS-en på nytt med `synology/installer-nas.sh`, og hva som må tas vare på |
 | [docs/api.md](docs/api.md) | Utkast til API-endepunkter på ringqso.no |
 | [docs/beslutninger.md](docs/beslutninger.md) | Logg over beslutninger med begrunnelse |
 | [docs/veikart.md](docs/veikart.md) | Faser, åpne spørsmål og ting som må verifiseres |
