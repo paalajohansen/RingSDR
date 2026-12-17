@@ -56,6 +56,7 @@ Den spør om kallesignal, lokator og Icecast-passord. Trinn for trinn, fra tom P
 | [docs/ny-stasjon.md](docs/ny-stasjon.md) | Trinn for trinn: sett opp en ny lyttestasjon på Proxmox med én kommando |
 | [docs/proxmox.md](docs/proxmox.md) | RingSDR på Proxmox: VM-mal med hele USB3-kontrolleren, eller privilegert LXC når kontrolleren ikke kan gis bort |
 | [synology/README.md](synology/README.md) | Icecast på Synology bak sdr.ringqso.no, med TLS for både kilden og lytterne |
+| [docs/nas.md](docs/nas.md) | Trinn for trinn: sette opp NAS-en på nytt med `synology/installer-nas.sh`, og hva som må tas vare på |
 | [docs/api.md](docs/api.md) | Utkast til API-endepunkter på ringqso.no |
 | [docs/beslutninger.md](docs/beslutninger.md) | Logg over beslutninger med begrunnelse |
 | [docs/veikart.md](docs/veikart.md) | Faser, åpne spørsmål og ting som må verifiseres |
