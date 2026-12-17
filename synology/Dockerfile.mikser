@@ -1,0 +1,9 @@
+FROM debian:trixie-slim
+# Mikseren for RingSDR (docs/mikser.md): python3 og ffmpeg. Koden monteres fra
+# repoet (../agent), så git pull og en omstart av containeren er nok.
+RUN apt-get update \
+ && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends python3 ffmpeg \
+ && rm -rf /var/lib/apt/lists/*
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
+WORKDIR /opt/ringsdr/agent
+CMD ["python3", "-m", "ringsdr.mikser"]

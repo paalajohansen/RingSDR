@@ -1,5 +1,7 @@
 # Flere mottakere og valg av beste signal
 
+Det som er bygget, står i [mikser.md](mikser.md): MP3 via Icecast med tidskode i rammene, ikke Opus/RTP som foreslått under.
+
 ## Mål
 
 Hver deltaker i en ring står sterkt et eller annet sted i landet. Med mottakere flere steder kan sentralen fortløpende velge den som hører best. Prinsippet er det samme som i «voting»-systemer på repeaternett, for eksempel AllStarLink Voter/RTCM.

@@ -8,8 +8,9 @@ mottaker ──TLS 443──► ruter ──► NAS 8443 (nginx stream) ──�
 
 | Fil | Hva |
 |---|---|
-| `docker-compose.yml` | Tre tjenester: `icecast`, `acme` (sertifikat) og `proxy` (nginx). Rører ikke DSM: nginx lytter på 8443, og ruteren sender ekstern 443 dit. |
+| `docker-compose.yml` | Fire tjenester: `icecast`, `mikser` (flere mottakere, [docs/mikser.md](../docs/mikser.md)), `acme` (sertifikat) og `proxy` (nginx). Rører ikke DSM: nginx lytter på 8443, og ruteren sender ekstern 443 dit. |
 | `Dockerfile` | Debian trixie med `icecast2`, samme pakke som i Proxmox-malen |
+| `Dockerfile.mikser` | Debian trixie med `python3` og `ffmpeg`. Koden monteres fra `../agent`. |
 | `icecast.xml` | Lav forsinkelse (`burst-size` 8192), CORS, `changeowner`. Passordene er plassholdere. |
 | `nginx-stream.conf` | TLS foran Icecast med `stream` (TCP), ikke HTTP-proxy. Se [docs/forsinkelse.md](../docs/forsinkelse.md#kilden-kan-ikke-gå-gjennom-en-http-proxy). |
 | `acme-start.sh` | Henter og fornyer sertifikatet med acme.sh og DNS-utfordringen hos Domeneshop, så port 80 trenger ikke være åpen |
@@ -57,6 +58,10 @@ På ringsiden på ringqso.no:
 Knappen vises bare når strømmen går. Den henter `status-json.xsl` og strømmen fra sdr.ringqso.no med `fetch()`, så Icecast må svare med `Access-Control-Allow-Origin: *` (står i `icecast.xml`). Husk 644 uten ACL på `ringsdr-knapp.js` også (se under).
 
 `domeneshop.env`, `acme/` og `certs/` ligger i `.gitignore`. Det gjør ikke `icecast.xml`, så **ikke commit den etter at passordene er fylt inn**. Kjør gjerne `git update-index --skip-worktree synology/icecast.xml` på NAS-en.
+
+## Flere mottakere
+
+`mikser` lager `3686.mp3` av alle mottakerne som sender `3686-<kallesignal>.mp3`. Sett `RINGSDR_MOTTAKER=<kallesignal>` i `/etc/ringsdr/icecast.env` på hver mottaker. Se [docs/mikser.md](../docs/mikser.md). Første gang: `sudo docker-compose up -d --build`. Etter `git pull` holder det med `sudo docker restart ringsdr-mikser`.
 
 ## Det vi lærte
 

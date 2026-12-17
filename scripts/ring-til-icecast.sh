@@ -12,6 +12,9 @@
 # kanalen selv med tune. RADIOD_STATUS og RADIOD_DATA overstyrer hf.local og
 # hf-pcm.local. RINGSDR_BITRATE og RINGSDR_FILTER overstyrer bitraten og
 # ffmpeg-filteret.
+# RINGSDR_MOTTAKER=LB7PJ (flere mottakere, docs/mikser.md): agenten sender da
+# til 3686-lb7pj.mp3, og ringsdr.tidsstempel legger tidskode og SNR inn i
+# MP3-rammene og sender til Icecast selv. Mikseren på NAS-en lager 3686.mp3.
 # ICECAST_TLS=1 sender over HTTPS, for eksempel ICECAST_URL=sdr.ringqso.no:443
 # når Icecast står bak en TLS-proxy (synology/).
 set -eu
@@ -38,13 +41,23 @@ fi
 # pcmcat finnes ikke lenger i ka9q-radio. pcmrecord --catmode skriver ren PCM
 # fra én SSRC til stdout: s16 i maskinens byte-rekkefølge (s16le på x86),
 # målt 16.12.2026 med ka9q-radio 2026.12.09.
-pcmrecord --catmode --ssrc "$SSRC" "$DATA" \
- | ffmpeg -hide_banner -loglevel warning \
+set -- ffmpeg -hide_banner -loglevel warning \
      -fflags +nobuffer -probesize 32 -analyzeduration 0 \
      -f s16le -ar "$RATE" -ac 1 -i - \
      -af "$FILTER" \
      -c:a libmp3lame -b:a "$BITRATE" -ar 24000 \
-     -flush_packets 1 \
-     -ice_name "${RINGSDR_NAVN:-RingSDR $MOUNT}" \
-     -content_type audio/mpeg -tls "${ICECAST_TLS:-0}" -f mp3 \
-     "icecast://source:${ICECAST_PASSORD}@${ICECAST}/${MOUNT}"
+     -flush_packets 1
+
+if [ -n "${RINGSDR_MOTTAKER:-}" ]; then
+    # Koderen skriver MP3 til tidsstempel, som setter inn tidskoden og sender.
+    AGENT=$(cd "$(dirname "$0")/../agent" && pwd)
+    pcmrecord --catmode --ssrc "$SSRC" "$DATA" \
+     | PYTHONPATH="$AGENT" ICECAST_URL="$ICECAST" RINGSDR_NAVN="${RINGSDR_NAVN:-RingSDR $MOUNT}" \
+       python3 -m ringsdr.tidsstempel "$MOUNT" "$RATE" "$@" -id3v2_version 0 -f mp3 pipe:1
+else
+    pcmrecord --catmode --ssrc "$SSRC" "$DATA" \
+     | "$@" \
+         -ice_name "${RINGSDR_NAVN:-RingSDR $MOUNT}" \
+         -content_type audio/mpeg -tls "${ICECAST_TLS:-0}" -f mp3 \
+         "icecast://source:${ICECAST_PASSORD}@${ICECAST}/${MOUNT}"
+fi

@@ -20,6 +20,8 @@ WorkingDirectory=/opt/ringsdr/agent
 # --stream: én Icecast-strøm per ring, med frekvensen i kHz som navn (3686.mp3).
 # Adressen og passordet til Icecast står i /etc/ringsdr/icecast.env
 # (ICECAST_URL, ICECAST_PASSORD og ICECAST_TLS=1 mot sdr.ringqso.no).
+# Med RINGSDR_MOTTAKER=<kallesignal> der sender den 3686-<kallesignal>.mp3
+# med tidskode i stedet, og mikseren på NAS-en lager 3686.mp3 (docs/mikser.md).
 EnvironmentFile=-/etc/ringsdr/icecast.env
 ExecStart=/usr/bin/python3 -m ringsdr power --watch --wspr --stream
 # Hold radioen på for hånd: sudo touch /run/ringsdr/radio-on (slett fila for å gi styringen tilbake)

@@ -39,11 +39,22 @@ RESTART_MAX_S = 120.0
 HEALTHY_AFTER_S = 60.0
 
 
-def mount_name(freq_hz: int) -> str:
-    """Frekvensen i kHz som mountpoint: 3686000 → 3686.mp3, 3686500 → 3686.5.mp3."""
+def mount_name(freq_hz: int, receiver: str | None = None) -> str:
+    """Frekvensen i kHz som mountpoint: 3686000 → 3686.mp3, 3686500 → 3686.5.mp3.
+
+    Med kallesignalet til mottakeren: 3686-lb7pj.mp3. Mikseren på NAS-en
+    lager 3686.mp3 av alle mottakerne på frekvensen (docs/mikser.md).
+    """
     khz, rest = divmod(int(freq_hz), 1000)
     text = str(khz) if rest == 0 else f"{khz}.{rest:03d}".rstrip("0")
+    if receiver:
+        text += "-" + receiver_tag(receiver)
     return f"{text}.mp3"
+
+
+def receiver_tag(call: str) -> str:
+    """LB7PJ → lb7pj, LA1ABC/P → la1abc_p. Bare a–z, 0–9 og _ i mountpointet."""
+    return "".join(c if c.isalnum() else "_" for c in call.strip().lower())
 
 
 @dataclass(frozen=True)
@@ -54,12 +65,13 @@ class StreamSpec:
     title: str  # navnet på ringen(e), vises som stream-navn i Icecast
 
 
-def wanted_streams(sessions: Sequence[RingSession], now) -> dict[str, StreamSpec]:
+def wanted_streams(sessions: Sequence[RingSession], now,
+                   receiver: str | None = None) -> dict[str, StreamSpec]:
     """Hvilke strømmer skal gå nå? Nøkkelen er mountpointet."""
     by_mount: dict[str, list[RingSession]] = {}
     for s in sessions:
         if s.should_listen(now) and s.freq_hz and s.radiod_mode:
-            by_mount.setdefault(mount_name(s.freq_hz), []).append(s)
+            by_mount.setdefault(mount_name(s.freq_hz, receiver), []).append(s)
     out = {}
     for mount, rings in by_mount.items():
         first = rings[0]
@@ -113,7 +125,9 @@ class StreamManager:
     """Starter og stopper strømmene etter planen. Kall ``step`` jevnlig."""
 
     def __init__(self, launch: Launcher, stop: Stopper = stop_process, *,
-                 clock: Callable[[], float] = time.monotonic, dry_run: bool = False):
+                 clock: Callable[[], float] = time.monotonic, dry_run: bool = False,
+                 receiver: str | None = None):
+        self.receiver = receiver or None
         self._launch = launch
         self._stop = stop
         self._clock = clock
@@ -121,7 +135,7 @@ class StreamManager:
         self.running: dict[str, _Running] = {}
 
     def step(self, sessions: Sequence[RingSession], now) -> dict[str, StreamSpec]:
-        wanted = wanted_streams(sessions, now)
+        wanted = wanted_streams(sessions, now, self.receiver)
         t = self._clock()
 
         for mount in list(self.running):

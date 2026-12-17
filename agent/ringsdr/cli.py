@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import argparse
 import logging
+import os
 import signal
 import sys
 import time
@@ -179,7 +180,8 @@ def power_main(args: argparse.Namespace) -> int:
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
     streams = None
     if args.stream:
-        streams = StreamManager(launch_script(Path(args.stream_script)), dry_run=ctl.dry_run)
+        streams = StreamManager(launch_script(Path(args.stream_script)), dry_run=ctl.dry_run,
+                                receiver=os.environ.get("RINGSDR_MOTTAKER"))
     last_reason = None
     sessions = []
     try:
