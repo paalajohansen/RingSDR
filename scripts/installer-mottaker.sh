@@ -172,6 +172,8 @@ install -d -o radio -g radio -m 0775 /var/lib/ka9q-radio/wspr
 install -m 0644 "$MAL/config/ringsdr-wspr.rotate" /etc/logrotate.d/ringsdr-wspr
 install -m 0644 "$MAL/config/ringsdr-power.service" /etc/systemd/system/ringsdr-power.service
 install -m 0644 "$MAL/config/ringsdr-wspr.service" /etc/systemd/system/ringsdr-wspr.service
+install -m 0644 "$MAL/config/ringsdr-oppdater.service" /etc/systemd/system/ringsdr-oppdater.service
+install -m 0644 "$MAL/config/ringsdr-oppdater.timer" /etc/systemd/system/ringsdr-oppdater.timer
 install -d -m 0755 /etc/ringsdr
 
 if [ -n "$KALLESIGNAL" ]; then
@@ -223,6 +225,8 @@ logg "Slår på tjenestene"
 TJENESTER=(chrony avahi-daemon "$RADIOD" wspr-decoded ringsdr-power ringsdr-wspr ringsdr-forste-oppstart)
 [ "$ICECAST" = 1 ] && TJENESTER+=(icecast2)
 systemd-detect-virt --vm -q && TJENESTER+=(qemu-guest-agent)
+# Selvoppdatering fra GitHub virker bare når /opt/ringsdr er en git-klone (docs/oppdatering.md).
+[ -d "$MAL/.git" ] && TJENESTER+=(ringsdr-oppdater.timer)
 systemctl enable "${TJENESTER[@]}"
 
 if [ "$START" = 1 ]; then

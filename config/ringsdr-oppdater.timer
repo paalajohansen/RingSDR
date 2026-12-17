@@ -1,0 +1,15 @@
+# Ser etter ny RingSDR-kode hver time. Oppdaterer ikke mens en ring strømmes.
+#
+#   sudo cp config/ringsdr-oppdater.service config/ringsdr-oppdater.timer /etc/systemd/system/
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now ringsdr-oppdater.timer
+[Unit]
+Description=RingSDR: se etter ny kode hver time
+
+[Timer]
+OnBootSec=10min
+OnUnitActiveSec=1h
+RandomizedDelaySec=5min
+
+[Install]
+WantedBy=timers.target
