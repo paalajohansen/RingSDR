@@ -8,7 +8,7 @@
 # Kjører som root fordi systemctl start/stop krever det.
 
 [Unit]
-Description=RingSDR: stopp og start radiod etter ringplanen
+Description=RingSDR: radiod og strømmene etter ringplanen
 After=network-online.target
 Wants=network-online.target
 
@@ -16,8 +16,12 @@ Wants=network-online.target
 Type=simple
 WorkingDirectory=/opt/ringsdr/agent
 # --wspr: radiod går fra 1 time før til 1 time etter ringene, så WSPR-kanalene
-# får tid til å samle spotter (docs/wspr.md). Uten --wspr: 10 min før og 15 min etter.
-ExecStart=/usr/bin/python3 -m ringsdr power --watch --wspr
+# får tid til å samle spotter (docs/wspr.md). Uten --wspr: 20 min før og 15 min etter.
+# --stream: én Icecast-strøm per ring, med frekvensen i kHz som navn (3686.mp3).
+# Adressen og passordet til Icecast står i /etc/ringsdr/icecast.env
+# (ICECAST_URL, ICECAST_PASSORD og ICECAST_TLS=1 mot sdr.ringqso.no).
+EnvironmentFile=-/etc/ringsdr/icecast.env
+ExecStart=/usr/bin/python3 -m ringsdr power --watch --wspr --stream
 # Hold radioen på for hånd: sudo touch /run/ringsdr/radio-on (slett fila for å gi styringen tilbake)
 RuntimeDirectory=ringsdr
 RuntimeDirectoryPreserve=yes

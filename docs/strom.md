@@ -8,7 +8,7 @@ USB-strømmen til RX-888 kuttes ikke foreløpig. Det kan legges til senere med u
 
 | Regel | Standard | Hvorfor |
 |---|---|---|
-| Start før ringen | 10 min (60 med `--wspr`) | radiod må starte og RX-888 må få fastvaren, og kanalen stilles inn 5 min før start. 10 min gir god margin. |
+| Start før ringen | 20 min (60 med `--wspr`) | radiod må starte og RX-888 må få fastvaren, og kanalen stilles inn og strømmen startes 15 min før start. 20 min gir god margin. |
 | Nedetid etter slutt | 15 min (60 med `--wspr`) | ringqso.no har ingen sluttid, bare status `ended`. Hvis ringen fortsetter litt, eller noen starter den igjen, går radiod fortsatt. |
 | Minste tid av | 30 min | radiod stoppes bare hvis den får stå i minst 30 min før neste oppstart. Ringer som ligger tett, gir ingen av-og-på. |
 | Planen er gammel | 2 timer | Får agenten ikke hentet planen, brukes forrige. Er den eldre enn 2 timer, eller har vi aldri fått noen, går radiod. Bedre å bruke litt strøm enn å miste en ring. |
@@ -25,7 +25,7 @@ Med `--wspr` går radiod en time før og etter, så WSPR-kanalene får samle spo
 
 `systemctl start radiod@ringsdr-hf`, og så venter agenten til RX-888 melder seg som `04b4:00f1` på USB (fastvaren kjører), maks 60 s. Feiler noe, logges det, og agenten prøver igjen neste runde (hvert minutt).
 
-**FFTW-wisdom:** radiod planlegger FFT-en når den starter, og uten lagret wisdom kan det ta flere minutter. Lag wisdom på forhånd slik ka9q-radio-dokumentasjonen beskriver, og sjekk med `journalctl -u radiod@ringsdr-hf` hvor lang tid en start tar på din maskin. Bruker den over 5 minutter, øk `--warmup`.
+**FFTW-wisdom:** radiod planlegger FFT-en når den starter, og uten lagret wisdom kan det ta flere minutter. Lag wisdom på forhånd slik ka9q-radio-dokumentasjonen beskriver, og sjekk med `journalctl -u radiod@ringsdr-hf` hvor lang tid en start tar på din maskin. Bruker den over 5 minutter (20 min oppvarming minus 15), øk `--warmup`.
 
 ## Oppsett
 
@@ -55,7 +55,7 @@ Fila ligger i `/run` og forsvinner ved omstart. Bruk `--hold-file` for en annen 
 
 ### Justere reglene
 
-`--warmup`, `--linger` og `--min-off` tar minutter. `--warmup` må være minst 5, fordi kanalen stilles inn 5 min før start.
+`--warmup`, `--linger` og `--min-off` tar minutter. `--warmup` må være minst 15, fordi kanalen stilles inn 15 min før start.
 
 ## Docker
 
@@ -63,5 +63,5 @@ Når agenten senere pakkes i Docker (se [agent.md](agent.md)), må denne delen k
 
 ## Kjente begrensninger
 
-- Agenten leser bare `/today`. En ring som starter før kl. 00:10, dukker først opp etter midnatt. radiod startes med en gang, men får kortere oppvarming enn 10 min.
+- Agenten leser bare `/today`. En ring som starter før kl. 00:10, dukker først opp etter midnatt. radiod startes med en gang, men får kortere oppvarming enn 20 min.
 - Sluttid finnes ikke i API-et. Nedetiden på 15 min regnes fra den siste runden ringen var aktiv. Se [api.md](api.md).

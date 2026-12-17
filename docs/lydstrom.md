@@ -32,7 +32,7 @@ pcmrecord --catmode --ssrc 3686000 hf-pcm.local \
    -af "highpass=f=150,lowpass=f=3000,speechnorm=e=3:r=0.0001:l=1" \
    -c:a libmp3lame -b:a 64k -ar 24000 -flush_packets 1 \
    -content_type audio/mpeg -f mp3 \
-   icecast://source:PASSORD@ringqso.no:8000/ring-12.mp3
+   icecast://source:PASSORD@ringqso.no:8000/3686.mp3
 ```
 
 - `speechnorm` jevner ut volumet mellom sterke og svake stasjoner, og det betyr mye på SSB. Vi brukte `loudnorm` før, men den legger til 3 sekunder forsinkelse. `e=3` er mildere enn `e=6.25`, som vi startet med, og løfter mindre sus mellom ordene.
@@ -53,11 +53,22 @@ pcmrecord --catmode --ssrc 3686000 hf-pcm.local \
 
 - Icecast2 på samme server som ringqso.no, eller på en egen server, bak HTTPS-proxy (`ringqso.no/stream/…` → `localhost:8000`). Proxyen må ha `proxy_buffering off`. Se [config/nginx-stream.conf](../config/nginx-stream.conf).
 - `burst-size` må ned fra 65535 til 8192 byte (cirka 1 s på 64 kbit/s), ellers ligger nye lyttere 8 sekunder bak. Se [config/icecast-ringsdr.xml](../config/icecast-ringsdr.xml).
-- Ett mountpoint per ring: `ring-<ring-id>.mp3`.
-- Vi kan i tillegg ha et mountpoint per mottakerplass, `ring-<id>-<sted>.mp3`, slik at lytterne kan velge sted manuelt.
+- Ett mountpoint per ring, oppkalt etter frekvensen i kHz: `3686.mp3` for 3686 kHz, `3686.5.mp3` for 3686,5 kHz (Pål, 16.12.2026). ringqso.no kjenner frekvensen og kan lage adressen selv, og navnet passer med SSRC. To ringer på samme frekvens samtidig deler strømmen.
+- `ringsdr power --watch --stream` starter `scripts/ring-til-icecast.sh` for hver ring 15 minutter før start (eller når ringen startes) og stopper den når ringen er avsluttet. Dør skriptet, startes det igjen etter 5 s, så 10, 20 … opp til 2 min. Navnet på ringen blir stream-navnet i Icecast (`RINGSDR_NAVN`). Adressen og passordet til Icecast leses fra `/etc/ringsdr/icecast.env`.
+- Icecast på Synology tillater 10 kilder samtidig (`<sources>`).
+- Vi kan i tillegg ha et mountpoint per mottakerplass, `3686-<sted>.mp3`, slik at lytterne kan velge sted manuelt.
 - `status-json.xsl` viser aktive mountpoints og antall lyttere, og ringsiden bruker den.
 
 ## 5. Ringsiden
+
+**Playknapp på ringqso.no.** Legg dette på ringsiden, med frekvensen til ringen i kHz (eller `data-ringsdr-mhz="3.686"`):
+
+```html
+<span data-ringsdr="3686"></span>
+<script src="https://sdr.ringqso.no/ringsdr-knapp.js" defer></script>
+```
+
+[web/ringsdr-knapp.js](../web/ringsdr-knapp.js) ligger på sdr.ringqso.no. Den sjekker `status-json.xsl` hos Icecast hvert 30. sekund mens siden er synlig, viser «▶ Lytt» og antall lyttere bare når strømmen går, og spiller med RingSDR-spilleren under. Siden både status og strøm hentes med `fetch()` fra et annet domene, må Icecast sende `Access-Control-Allow-Origin: *`. Det står i `synology/icecast.xml`. Virker det ikke, er reserven en iframe: `<iframe src="https://sdr.ringqso.no/lytt.html?m=3686.mp3">`.
 
 Vi bruker vår egen spiller, [web/ringsdr-spiller.js](../web/ringsdr-spiller.js), i stedet for en vanlig `<audio src>`. Den holder lytteren under 1 sekund bak det Icecast sender. En vanlig `<audio>` ligger 5–6 sekunder bak, også med lav `burst-size`. Åpner man mp3-adressen rett i nettleseren, blir det enda mer: Pål så rundt 9 sekunder i Chrome, mot omtrent 1 sekund med spilleren.
 
@@ -68,7 +79,7 @@ Vi bruker vår egen spiller, [web/ringsdr-spiller.js](../web/ringsdr-spiller.js)
 <audio id="lyd"></audio>
 <script src="/js/ringsdr-spiller.js"></script>
 <script>
-  const spiller = new RingSDRSpiller(document.getElementById("lyd"), "/stream/ring-12.mp3");
+  const spiller = new RingSDRSpiller(document.getElementById("lyd"), "/stream/3686.mp3");
   document.getElementById("lytt").onclick = () => spiller.start();
 </script>
 ```

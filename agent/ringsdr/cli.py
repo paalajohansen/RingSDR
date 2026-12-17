@@ -7,6 +7,7 @@
     python -m ringsdr power            # vis om radioen skal stå på nå
     python -m ringsdr power --watch    # skru radioen av og på etter ringplanen
     python -m ringsdr power --watch --wspr   # radioen på fra 1 t før til 1 t etter ringene
+    python -m ringsdr power --watch --stream # og én Icecast-strøm per ring (3686.mp3 for 3686 kHz)
     python -m ringsdr wspr --call LB7PJ --grid <LOKATOR> --watch   # WSPR-spotter til wsprnet
 """
 
@@ -14,13 +15,15 @@ from __future__ import annotations
 
 import argparse
 import logging
+import signal
 import sys
 import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from .plan import RingSession, parse_session
+from .plan import PRE_ROLL, RingSession, parse_session
 from . import wspr
+from .streams import DEFAULT_SCRIPT, StreamManager, launch_script
 from .power import PowerController, PowerPolicy, Radio
 from .watch import RingWatcher
 from .ringqso import DEFAULT_BASE_URL, MIN_INTERVAL_S, RingQSOClient, RingQSOError
@@ -84,12 +87,15 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--wspr", action="store_true",
                    help="WSPR rundt ringene: radioen på 60 min før og står 60 min etter (se docs/wspr.md)")
     p.add_argument("--warmup", type=float, default=None,
-                   help="minutter før start radioen skrus på (10, eller 60 med --wspr)")
+                   help="minutter før start radioen skrus på (20, eller 60 med --wspr)")
     p.add_argument("--linger", type=float, default=None,
                    help="minutter radioen står på etter siste ring (15, eller 60 med --wspr)")
     p.add_argument("--min-off", type=float, default=30, help="skru bare av hvis den får stå av minst så mange minutter (30)")
     p.add_argument("--hold-file", default="/run/ringsdr/radio-on",
                    help="finnes denne fila, står radioen alltid på (tom streng skrur av funksjonen)")
+    p.add_argument("--stream", action="store_true",
+                   help="send hver ring til Icecast, med frekvensen i kHz som mountpoint (se docs/lydstrom.md)")
+    p.add_argument("--stream-script", default=str(DEFAULT_SCRIPT), help="skriptet som lager én strøm")
     p = sub.add_parser("wspr", help="last opp WSPR-spotter fra mottakeren til wsprnet.org")
     p.add_argument("--call", help="kallesignalet til mottakerstasjonen (påkrevd uten --dry-run)")
     p.add_argument("--grid", help="lokatoren til mottakeren, 4 eller 6 tegn (påkrevd uten --dry-run)")
@@ -147,15 +153,15 @@ def main(argv: list[str] | None = None) -> int:
 
 def power_main(args: argparse.Namespace) -> int:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
-    warmup = args.warmup if args.warmup is not None else (60 if args.wspr else 10)
+    warmup = args.warmup if args.warmup is not None else (60 if args.wspr else 20)
     linger = args.linger if args.linger is not None else (60 if args.wspr else 15)
     policy = PowerPolicy(
         warmup=timedelta(minutes=warmup),
         linger=timedelta(minutes=linger),
         min_off=timedelta(minutes=args.min_off),
     )
-    if policy.warmup < timedelta(minutes=5):
-        print("--warmup må være minst 5 minutter, ellers er ikke radioen klar når kanalen stilles inn",
+    if policy.warmup < PRE_ROLL:
+        print(f"--warmup må være minst {PRE_ROLL.total_seconds() / 60:.0f} minutter, ellers er ikke radioen klar når kanalen stilles inn",
               file=sys.stderr)
         return 2
     interval = args.interval
@@ -168,25 +174,49 @@ def power_main(args: argparse.Namespace) -> int:
         hold_file=Path(args.hold_file) if args.hold_file else None,
     )
     log = logging.getLogger("ringsdr.power")
+    # systemctl stop sender SIGTERM. Gjør det om til SystemExit, så finally
+    # under får stoppet strømmene.
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
+    streams = None
+    if args.stream:
+        streams = StreamManager(launch_script(Path(args.stream_script)), dry_run=ctl.dry_run)
     last_reason = None
-    while True:
-        now = datetime.now(timezone.utc)
-        try:
-            ctl.update_plan(watcher.poll(), now)
-        except (RingQSOError, OSError, ValueError) as e:
-            log.warning("fikk ikke hentet planen fra ringqso.no, bruker forrige: %s", e)
-        if not (args.watch or args.apply):
-            d = ctl.evaluate(now)
-            state = "på" if ctl.radio_on else "av"
-            print(f"Radioen er {state}. Skal være {'på' if d.on else 'av'}: {d.reason}")
-            return 0
-        d = ctl.step(now)
-        if d.reason != last_reason:
-            log.info("radioen %s: %s", "på" if ctl.radio_on else "av", d.reason)
-            last_reason = d.reason
-        if not args.watch:
-            return 0
-        time.sleep(interval)
+    sessions = []
+    try:
+        while True:
+            now = datetime.now(timezone.utc)
+            try:
+                sessions = watcher.poll()
+                ctl.update_plan(sessions, now)
+            except (RingQSOError, OSError, ValueError) as e:
+                log.warning("fikk ikke hentet planen fra ringqso.no, bruker forrige: %s", e)
+            if not (args.watch or args.apply):
+                d = ctl.evaluate(now)
+                state = "på" if ctl.radio_on else "av"
+                print(f"Radioen er {state}. Skal være {'på' if d.on else 'av'}: {d.reason}")
+                if streams is not None:
+                    wanted = streams.step(sessions, now)
+                    print("Strømmer nå: " + (", ".join(f"{m} ({s.title})" for m, s in wanted.items()) or "ingen"))
+                return 0
+            d = ctl.step(now)
+            if d.reason != last_reason:
+                log.info("radioen %s: %s", "på" if ctl.radio_on else "av", d.reason)
+                last_reason = d.reason
+            if not args.watch:
+                return 0
+            # API-et spørres én gang per runde. Strømmene sjekkes oftere, så en
+            # strøm som dør, kommer raskt i gang igjen.
+            deadline = time.monotonic() + interval
+            while True:
+                if streams is not None:
+                    streams.step(sessions, datetime.now(timezone.utc))
+                left = deadline - time.monotonic()
+                if left <= 0:
+                    break
+                time.sleep(min(5.0, left))
+    finally:
+        if streams is not None:
+            streams.stop_all()
 
 
 def wspr_main(ap: argparse.ArgumentParser, args: argparse.Namespace) -> int:

@@ -23,7 +23,7 @@ Tid       Frekvens  Modus     Status     Lytt Ring
 19:00    3.650 MHz  SSB (lsb) planlagt   ja   Søndagsringen (#12)
 ```
 
-«Lytt» betyr at mottakeren skal være stilt inn nå: ringen pågår, eller den er planlagt og starter om 5 minutter eller mindre. Streamen starter altså 5 minutter før planlagt start, eller så snart noen trykker start på ringqso.no.
+«Lytt» betyr at mottakeren skal være stilt inn nå: ringen pågår, eller den er planlagt og starter om 15 minutter eller mindre. Streamen starter altså 15 minutter før planlagt start, eller så snart noen trykker start på ringqso.no.
 
 ## Hvor ofte agenten spør
 
@@ -38,7 +38,7 @@ Ringer utenfor 1–30 MHz, for eksempel på 2 m, hoppes over, fordi RX-888 bare 
 
 ## Strømsparing
 
-`python3 -m ringsdr power --watch` skrur radioen av når ingen ring går, og på igjen 10 minutter før neste. Den stopper og starter `radiod@ringsdr-hf` med systemctl. Uten datastrøm blir både RX-888 og PC-en kjøligere. USB-strømmen kuttes ikke. Radioen står på i 15 minutter etter siste ring og skrus bare av hvis den får stå av i minst 30 minutter.
+`python3 -m ringsdr power --watch` skrur radioen av når ingen ring går, og på igjen 20 minutter før neste. Den stopper og starter `radiod@ringsdr-hf` med systemctl. Uten datastrøm blir både RX-888 og PC-en kjøligere. USB-strømmen kuttes ikke. Radioen står på i 15 minutter etter siste ring og skrus bare av hvis den får stå av i minst 30 minutter.
 
 ```bash
 python3 -m ringsdr power                  # vis om radioen skal stå på nå, og hvorfor

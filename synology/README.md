@@ -13,7 +13,8 @@ mottaker ──TLS 443──► ruter ──► NAS 8443 (nginx stream) ──�
 | `icecast.xml` | Lav forsinkelse (`burst-size` 8192), CORS, `changeowner`. Passordene er plassholdere. |
 | `nginx-stream.conf` | TLS foran Icecast med `stream` (TCP), ikke HTTP-proxy. Se [docs/forsinkelse.md](../docs/forsinkelse.md#kilden-kan-ikke-gå-gjennom-en-http-proxy). |
 | `acme-start.sh` | Henter og fornyer sertifikatet med acme.sh og DNS-utfordringen hos Domeneshop, så port 80 trenger ikke være åpen |
-| `lytt.html` | Lytteside med RingSDR-spilleren. `?m=ring-12.mp3` velger strøm. `web/ringsdr-spiller.js` monteres fra repoet. |
+| `lytt.html` | Lytteside med RingSDR-spilleren. `?m=3686.mp3` velger strøm. `web/ringsdr-spiller.js` monteres fra repoet. |
+| `../web/ringsdr-knapp.js` | Playknappen til ringqso.no, `https://sdr.ringqso.no/ringsdr-knapp.js`. Se under. |
 | `domeneshop.env.example` | Mal for API-nøkkelen til Domeneshop |
 
 ## Oppsett
@@ -33,8 +34,27 @@ Mottakeren sender med:
 
 ```bash
 ICECAST_URL=sdr.ringqso.no:443 ICECAST_TLS=1 ICECAST_PASSORD=<source-password> \
-  scripts/ring-til-icecast.sh 3686000 ring-12.mp3 12000 lsb
+  scripts/ring-til-icecast.sh 3686000 3686.mp3 12000 lsb
 ```
+
+## Én strøm per ring, og playknapp på ringqso.no
+
+Mottakeren starter strømmene selv med `ringsdr power --watch --stream` (i `ringsdr-power.service`). Mountpointet er frekvensen i kHz, `3686.mp3`. Sett dette i `/etc/ringsdr/icecast.env` på mottakeren, så tjenesten sender hit:
+
+```
+ICECAST_URL=sdr.ringqso.no:443
+ICECAST_TLS=1
+ICECAST_PASSORD=<source-password>
+```
+
+På ringsiden på ringqso.no:
+
+```html
+<span data-ringsdr="3686"></span>
+<script src="https://sdr.ringqso.no/ringsdr-knapp.js" defer></script>
+```
+
+Knappen vises bare når strømmen går. Den henter `status-json.xsl` og strømmen fra sdr.ringqso.no med `fetch()`, så Icecast må svare med `Access-Control-Allow-Origin: *` (står i `icecast.xml`). Husk 644 uten ACL på `ringsdr-knapp.js` også (se under).
 
 `domeneshop.env`, `acme/` og `certs/` ligger i `.gitignore`. Det gjør ikke `icecast.xml`, så **ikke commit den etter at passordene er fylt inn**. Kjør gjerne `git update-index --skip-worktree synology/icecast.xml` på NAS-en.
 
