@@ -38,6 +38,7 @@ ringqso.no vet allerede når hver ring går, på hvilken frekvens og i hvilken m
 | [docs/forsinkelse.md](docs/forsinkelse.md) | Hvordan vi får forsinkelsen ned mot 3 sekunder med Icecast, med målinger |
 | [web/ringsdr-spiller.js](web/ringsdr-spiller.js) | Spiller med lav forsinkelse til ringsiden |
 | [docs/voter.md](docs/voter.md) | Synkronisering av flere mottakere og valg av beste signal |
+| [docs/mikser.md](docs/mikser.md) | Mikseren på NAS-en: flere mottakere, tidskode i MP3-rammene, X-fade etter SNR |
 | [docs/agent.md](docs/agent.md) | Programvaren på hver mottakerplass: selvoppdatering, sikkerhet, heartbeat |
 | [docs/oppdatering.md](docs/oppdatering.md) | Hvordan mottakeren henter ny kode fra GitHub selv (git-klone og timer) |
 | [docs/strom.md](docs/strom.md) | Strømsparing: radiod står når ingen ring går |

@@ -26,6 +26,26 @@ services:
       - ../web/ringsdr-spiller.js:/usr/share/icecast2/web/ringsdr-spiller.js:ro
       - ../web/ringsdr-knapp.js:/usr/share/icecast2/web/ringsdr-knapp.js:ro
 
+  # Lager <kHz>.mp3 av alle mottakerne som sender <kHz>-<kallesignal>.mp3
+  # (docs/mikser.md). Finner dem selv i status-json.xsl, og leser
+  # kildepassordet fra icecast.xml. Ingenting å sette opp per mottaker.
+  mikser:
+    build:
+      context: .
+      dockerfile: Dockerfile.mikser
+    image: ringsdr-mikser:lokal
+    container_name: ringsdr-mikser
+    restart: unless-stopped
+    depends_on: [icecast]
+    environment:
+      - MIKSER_ICECAST=http://icecast:8000
+      # Hvor langt bak klokka mikseren spiller. Øk hvis loggen sier at en
+      # mottaker henger etter.
+      - MIKSER_FORSINKELSE=1.5
+    volumes:
+      - ../agent:/opt/ringsdr/agent:ro
+      - ./icecast.xml:/etc/icecast2/icecast.xml:ro
+
   acme:
     image: neilpang/acme.sh:latest
     container_name: ringsdr-acme

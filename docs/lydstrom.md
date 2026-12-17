@@ -41,13 +41,10 @@ pcmrecord --catmode --ssrc 3686000 hf-pcm.local \
 - Vi bruker MP3 fordi det spilles av overalt, også på eldre iPhones. Opus kan legges til som et ekstra mountpoint.
 - Vil vi ta opp ringen, kan `-f tee` skrive til fil samtidig.
 
-## 3. Med voter (fase 2 og videre)
+## 3. Flere mottakere (mikseren)
 
-- Agenten koder til **Opus** (cirka 24–32 kbit/s mono) med tidsstempel og sender det utgående til voteren, ikke rett til Icecast.
-- Mulige transportprotokoller:
-  - **RTP/UDP** er enkelt og har lav forsinkelse, men har ingen innebygd kryptering, så den må få det fra et annet lag.
-  - **SRT** har innebygd kryptering med passord og håndterer pakketap bedre. Det er sannsynligvis det beste valget.
-- Voteren sender resultatet videre til Icecast. Se [voter.md](voter.md).
+- Med `RINGSDR_MOTTAKER=<kallesignal>` sender hver mottaker til `3686-<kallesignal>.mp3`, med tidskode og SNR i MP3-rammene.
+- Mikseren på NAS-en legger strømmene på samme tidslinje, velger den beste og sender `3686.mp3`. Se [mikser.md](mikser.md).
 
 ## 4. Icecast
 
@@ -56,7 +53,7 @@ pcmrecord --catmode --ssrc 3686000 hf-pcm.local \
 - Ett mountpoint per ring, oppkalt etter frekvensen i kHz: `3686.mp3` for 3686 kHz, `3686.5.mp3` for 3686,5 kHz (Pål, 16.12.2026). ringqso.no kjenner frekvensen og kan lage adressen selv, og navnet passer med SSRC. To ringer på samme frekvens samtidig deler strømmen.
 - `ringsdr power --watch --stream` starter `scripts/ring-til-icecast.sh` for hver ring 60 minutter før start (Pål, 17.12.2026) (eller når ringen startes) og stopper den når ringen er avsluttet. Dør skriptet, startes det igjen etter 5 s, så 10, 20 … opp til 2 min. Navnet på ringen blir stream-navnet i Icecast (`RINGSDR_NAVN`). Adressen og passordet til Icecast leses fra `/etc/ringsdr/icecast.env`.
 - Icecast på Synology tillater 10 kilder samtidig (`<sources>`).
-- Vi kan i tillegg ha et mountpoint per mottakerplass, `3686-<sted>.mp3`, slik at lytterne kan velge sted manuelt.
+- Med mikseren har hver mottaker sitt eget mountpoint, `3686-<kallesignal>.mp3`, som også kan lyttes på direkte.
 - `status-json.xsl` viser aktive mountpoints og antall lyttere, og ringsiden bruker den.
 
 ## 5. Ringsiden
