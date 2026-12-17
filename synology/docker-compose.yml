@@ -25,6 +25,8 @@ services:
       - ./lytt.html:/usr/share/icecast2/web/lytt.html:ro
       - ../web/ringsdr-spiller.js:/usr/share/icecast2/web/ringsdr-spiller.js:ro
       - ../web/ringsdr-knapp.js:/usr/share/icecast2/web/ringsdr-knapp.js:ro
+      # Statusen fra mikseren: https://sdr.ringqso.no/status/ringsdr-status.json
+      - status:/usr/share/icecast2/web/status:ro
 
   # Lager <kHz>.mp3 av alle mottakerne som sender <kHz>-<kallesignal>.mp3
   # (docs/mikser.md). Finner dem selv i status-json.xsl, og leser
@@ -45,6 +47,7 @@ services:
     volumes:
       - ../agent:/opt/ringsdr/agent:ro
       - ./icecast.xml:/etc/icecast2/icecast.xml:ro
+      - status:/status
 
   acme:
     image: neilpang/acme.sh:latest
@@ -69,6 +72,11 @@ services:
       - ./certs:/certs:ro
     # Venter på sertifikatet, og laster det på nytt hver 6. time (fornyelse).
     command: ["/bin/sh", "-c", "while [ ! -s /certs/fullchain.pem ]; do echo venter på sertifikat; sleep 10; done; (while true; do sleep 21600; nginx -s reload; done) & exec nginx -g 'daemon off;'"]
+
+# Mikseren skriver ringsdr-status.json hit, og Icecast viser den. Et Docker-volum
+# slipper ACL-ene Synology setter på /volume1/docker.
+volumes:
+  status:
 
 # Eget, fast nett, så Docker ikke tar et 172.x-nett som er i bruk på LAN-et
 # eller over VPN (172.17–172.19 er i bruk hos oss).

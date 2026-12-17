@@ -5,7 +5,7 @@ Hver mottaker sender ``<kHz>-<kallesignal>.mp3``, for eksempel
 ``3686-lb7pj.mp3``, med tidskode og SNR inne i MP3-rammene
 (``ringsdr.tidsstempel`` og ``ringsdr.tidskode``). Mikseren
 
-1. ser i ``status-json.xsl`` hvert 5. sekund hvilke slike strømmer som går,
+1. ser i ``status-json.xsl`` hvert 2. sekund hvilke slike strømmer som går,
    og grupperer dem etter frekvens. Ingenting må settes opp for en ny mottaker.
 2. lytter på hver av dem, dekoder lyden og legger den på en felles tidslinje
    etter tidskoden.
@@ -14,6 +14,8 @@ Hver mottaker sender ``<kHz>-<kallesignal>.mp3``, for eksempel
    bedre (3 dB i 1 s).
 4. sender resultatet til ``<kHz>.mp3``, som lytterne og ringqso.no bruker.
    StreamTitle viser hvilken mottaker som er valgt.
+5. skriver ``ringsdr-status.json`` hvert 2. sekund, som Icecast viser på
+   https://sdr.ringqso.no/status/ringsdr-status.json (statusside på ringqso.no).
 
 Med bare én mottaker går lyden rett gjennom, bare litt forsinket.
 Se docs/mikser.md.
@@ -51,6 +53,10 @@ BUFFER_S = 8.0  # så mye lyd tas vare på per mottaker
 RESYNC = RATE * 3 // 1000  # flytt lesepunktet bare når det er mer enn 3 ms feil
 EPOCH_EVENTS = 20  # median over de siste 20 blokkene med tidskode (30 s)
 
+# Fra Icecast til øret: nett, Icecast og RingSDR-spilleren (målt rundt 0,7 s).
+LISTENER_EXTRA_S = 0.7
+STATUS_EVERY_S = 2.0
+PLAIN_RE = re.compile(r"^(\d+(?:\.\d+)?)\.mp3$")
 INPUT_RE = re.compile(r"^(\d+(?:\.\d+)?)-([a-z0-9_]+)\.mp3$")
 
 
@@ -198,6 +204,10 @@ class Timeline:
             e = self.epoch()
             return None if e is None else e + self.decoded / self.rate
 
+    def latest_snr(self) -> Optional[float]:
+        with self.lock:
+            return self.snrs[-1][1] if self.snrs else None
+
     def snr_at(self, t: float) -> Optional[float]:
         with self.lock:
             best = None
@@ -319,13 +329,14 @@ class Icecast:
         self.url = url.rstrip("/")
         self.password = password
 
-    def mounts(self) -> list[str]:
+    def sources(self) -> dict[str, dict]:
+        """Aktive mountpoints i Icecast, med det status-json.xsl sier om dem."""
         with urllib.request.urlopen(f"{self.url}/status-json.xsl", timeout=10) as r:
             data = json.loads(r.read().decode("utf-8", "replace"))
         sources = data.get("icestats", {}).get("source", [])
         if isinstance(sources, dict):
             sources = [sources]
-        return [urllib.parse.urlparse(s.get("listenurl", "")).path.lstrip("/") for s in sources]
+        return {urllib.parse.urlparse(s.get("listenurl", "")).path.lstrip("/"): s for s in sources}
 
     def set_title(self, mount: str, title: str) -> None:
         q = urllib.parse.urlencode({"mount": "/" + mount, "mode": "updinfo",
@@ -469,6 +480,38 @@ class FreqMixer:
         if enc is not None:
             enc.kill()
 
+    def status(self, sources: dict[str, dict]) -> dict:
+        """Status for statussiden: valgt mottaker, SNR og forsinkelse per mottaker."""
+        now = time.time()
+        receivers = []
+        for i in sorted(list(self.inputs.values()), key=lambda x: x.call):
+            if not i.alive:
+                continue
+            newest = i.timeline.newest()
+            lag = None if newest is None else round(max(0.0, now - newest), 2)
+            receivers.append({
+                "call": i.call,
+                "mount": i.mount,
+                "timecode": newest is not None,
+                "snr_db": i.timeline.latest_snr(),
+                "lag_s": lag,
+                "usable": lag is not None and lag < self.delay,
+                "selected": i.call == self.selector.current,
+                "listeners": sources.get(i.mount, {}).get("listeners"),
+                "listen_delay_s": None if lag is None else round(lag + LISTENER_EXTRA_S, 1),
+            })
+        out = sources.get(self.mount, {})
+        return {
+            "freq_khz": self.freq,
+            "mount": self.mount,
+            "live": self.mount in sources,
+            "mixed": True,
+            "selected": self.selector.current,
+            "listeners": out.get("listeners"),
+            "listen_delay_s": round(self.delay + LISTENER_EXTRA_S, 1),
+            "receivers": receivers,
+        }
+
     def _title(self, avail: dict[str, Input]) -> str:
         cur = self.selector.current
         if cur is None:
@@ -486,6 +529,31 @@ def read_password(path: str) -> str:
     return hit.group(1).strip()
 
 
+def build_status(mixers: dict, sources: dict[str, dict], delay: float) -> dict:
+    """Hele statusen: én rad per frekvens som strømmes nå."""
+    rings = [m.status(sources) for _, m in sorted(mixers.items())]
+    for mount, src in sorted(sources.items()):
+        hit = PLAIN_RE.match(mount)
+        if hit and hit.group(1) not in mixers:
+            # Én mottaker som sender rett til <kHz>.mp3, uten mikser.
+            rings.append({"freq_khz": hit.group(1), "mount": mount, "live": True, "mixed": False,
+                          "selected": None, "listeners": src.get("listeners"),
+                          "listen_delay_s": None, "receivers": []})
+    return {
+        "updated": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+        "delay_s": delay,
+        "rings": rings,
+    }
+
+
+def write_status(path: str, status: dict) -> None:
+    tmp = path + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(status, f, ensure_ascii=False, separators=(",", ":"))
+    os.chmod(tmp, 0o644)
+    os.replace(tmp, path)
+
+
 def main(argv=None) -> int:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s mikser: %(message)s")
     url = os.environ.get("MIKSER_ICECAST", "http://icecast:8000")
@@ -494,13 +562,15 @@ def main(argv=None) -> int:
     delay = float(os.environ.get("MIKSER_FORSINKELSE", "1.5"))
     icecast = Icecast(url, password)
     mixers: dict[str, FreqMixer] = {}
+    status_path = os.environ.get("MIKSER_STATUS", "/status/ringsdr-status.json")
     log.info("ser etter mottakerstrømmer (<kHz>-<kallesignal>.mp3) hos %s", url)
     while True:
         try:
-            groups = group_inputs(icecast.mounts())
+            sources = icecast.sources()
+            groups = group_inputs(sources)
         except Exception as e:
             log.warning("status-json.xsl: %s", e)
-            groups = None
+            sources, groups = {}, None
         if groups is not None:
             for freq, mounts in groups.items():
                 if freq not in mixers:
@@ -513,7 +583,12 @@ def main(argv=None) -> int:
                 if not m.inputs and m.empty_since and time.monotonic() - m.empty_since > 30:
                     m.stopped = True
                     del mixers[freq]
-        time.sleep(5)
+        if status_path:
+            try:
+                write_status(status_path, build_status(mixers, sources, delay))
+            except OSError as e:
+                log.debug("klarte ikke å skrive %s: %s", status_path, e)
+        time.sleep(STATUS_EVERY_S)
 
 
 if __name__ == "__main__":

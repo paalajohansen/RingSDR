@@ -65,6 +65,53 @@ Playknappen ([web/ringsdr-knapp.js](../web/ringsdr-knapp.js)) viser en meny når
 
 Bytter lytteren mens det spilles, går spilleren over til den nye strømmen med en gang. Valget huskes i nettleseren. Ingen endring trengs på ringqso.no, siden knappen lastes fra sdr.ringqso.no.
 
+## Status-API
+
+Mikseren skriver statusen hvert 2. sekund til
+
+```
+https://sdr.ringqso.no/status/ringsdr-status.json
+```
+
+Icecast sender fila med `Access-Control-Allow-Origin: *` og `Cache-Control: no-cache`, så ringqso.no kan hente den med `fetch()` rett fra nettleseren. Den er bare en fil, så den koster ingenting på NAS-en, uansett hvor mange som leser den. Hent den gjerne hvert 5. sekund mens statussiden er synlig.
+
+```json
+{
+  "updated": "2026-12-17T19:00:01Z",
+  "delay_s": 1.5,
+  "rings": [
+    {
+      "freq_khz": "3686", "mount": "3686.mp3", "live": true, "mixed": true,
+      "selected": "LB7PJ", "listeners": 2, "listen_delay_s": 2.2,
+      "receivers": [
+        {"call": "LB7PJ", "mount": "3686-lb7pj.mp3", "timecode": true, "snr_db": 25.5,
+         "lag_s": 0.49, "usable": true, "selected": true, "listeners": 1, "listen_delay_s": 1.2}
+      ]
+    }
+  ]
+}
+```
+
+| Felt | Betyr |
+|---|---|
+| `updated` | Når fila ble skrevet (UTC). Er den eldre enn 30 s, går ikke mikseren. |
+| `delay_s` | Hvor langt bak klokka mikseren spiller |
+| `rings[]` | Én rad per frekvens som strømmes nå. Uten ring er lista tom. |
+| `freq_khz`, `mount` | Frekvensen og strømmen fra mikseren («Auto») |
+| `live` | Om `mount` går i Icecast akkurat nå |
+| `mixed` | `false` for en mottaker uten `RINGSDR_MOTTAKER` som sender rett til `<kHz>.mp3`. Da er `receivers` tom. |
+| `selected` | Kallesignalet til mottakeren mikseren bruker nå |
+| `listeners` | Lyttere på strømmen |
+| `listen_delay_s` | Anslått forsinkelse fra antennen til lytteren, med RingSDR-spilleren |
+| `receivers[].call`, `.mount` | Mottakeren og strømmen dens (for direkte lytting) |
+| `receivers[].timecode` | Om mikseren har funnet tidskoden |
+| `receivers[].snr_db` | Siste SNR fra mottakeren, i dB (null før den er regnet ut) |
+| `receivers[].lag_s` | Fra radiod hos mottakeren til lyden er hos mikseren: koding og nett |
+| `receivers[].usable` | `false` når mottakeren henger så langt etter at mikseren ikke kan bruke den |
+| `receivers[].selected` | Om det er denne mikseren bruker nå |
+
+En mottaker står bare i lista mens den strømmer, altså fra 60 minutter før en ring til den er over. Mottakere som er på, men ikke strømmer, vises ikke ennå. Det krever en «hjerteslag»-melding fra mottakerne.
+
 ## Forsinkelse
 
 Mikseren spiller **1,5 s** bak klokka (`MIKSER_FORSINKELSE` i `synology/docker-compose.yml`). Det gir mottakerne tid til å kode og sende lyden fram, også over 5G. En mottaker som ikke rekker det, blir ikke brukt, og loggen sier fra. Lytteren ligger da omtrent 2,5 s bak, mot cirka 1 s med én mottaker rett til Icecast.
