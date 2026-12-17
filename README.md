@@ -27,6 +27,16 @@ ringqso.no vet allerede når hver ring går, på hvilken frekvens og i hvilken m
  └────────────────────────────────────────────────────────────────────┘
 ```
 
+## Ny lyttestasjon
+
+Har du en RX-888 og en PC med Proxmox VE, setter du opp en stasjon med én kommando i Proxmox-shellet:
+
+```bash
+bash -c "$(curl -fsSL https://raw.githubusercontent.com/paalajohansen/RingSDR/main/proxmox/ny-stasjon.sh)"
+```
+
+Den spør om kallesignal, lokator og Icecast-passord. Trinn for trinn, fra tom PC: [docs/ny-stasjon.md](docs/ny-stasjon.md).
+
 ## Dokumentasjon
 
 | Dokument | Innhold |
@@ -43,6 +53,7 @@ ringqso.no vet allerede når hver ring går, på hvilken frekvens og i hvilken m
 | [docs/oppdatering.md](docs/oppdatering.md) | Hvordan mottakeren henter ny kode fra GitHub selv (git-klone og timer) |
 | [docs/strom.md](docs/strom.md) | Strømsparing: radiod står når ingen ring går |
 | [docs/wspr.md](docs/wspr.md) | WSPR på alle bånd fra 1 time før til 1 time etter ringene, lastet opp til wsprnet |
+| [docs/ny-stasjon.md](docs/ny-stasjon.md) | Trinn for trinn: sett opp en ny lyttestasjon på Proxmox med én kommando |
 | [docs/proxmox.md](docs/proxmox.md) | RingSDR på Proxmox: VM-mal med hele USB3-kontrolleren, eller privilegert LXC når kontrolleren ikke kan gis bort |
 | [synology/README.md](synology/README.md) | Icecast på Synology bak sdr.ringqso.no, med TLS for både kilden og lytterne |
 | [docs/api.md](docs/api.md) | Utkast til API-endepunkter på ringqso.no |

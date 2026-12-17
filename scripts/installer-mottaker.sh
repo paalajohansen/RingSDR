@@ -12,6 +12,9 @@
 #   --uten-icecast   ikke installer Icecast på maskinen
 #   --fftw-wisdom    lag FFTW-wisdom for RX-888 på 64,8 MHz (tar timer, se docs/proxmox.md)
 #   --ikke-start     installer og enable tjenestene, men ikke start dem (brukes i malen)
+#   --lxc            installer for en LXC-container uansett hva systemd-detect-virt
+#                    sier (brukes når den ferdige containeren bygges i en chroot,
+#                    se proxmox/bygg-lxc-mal.sh)
 #
 # Skriptet kan kjøres på nytt. Det kopierer repoet til /opt/ringsdr hvis det
 # ikke allerede ligger der, og overskriver RingSDR sine egne oppsettfiler.
@@ -23,6 +26,7 @@ KILDE=0
 ICECAST=1
 WISDOM=0
 START=1
+TVING_LXC=0
 
 while [ $# -gt 0 ]; do
     case "$1" in
@@ -32,7 +36,8 @@ while [ $# -gt 0 ]; do
         --uten-icecast) ICECAST=0; shift ;;
         --fftw-wisdom) WISDOM=1; shift ;;
         --ikke-start) START=0; shift ;;
-        -h|--help) sed -n '2,20p' "$0"; exit 0 ;;
+        --lxc) TVING_LXC=1; shift ;;
+        -h|--help) sed -n '2,23p' "$0"; exit 0 ;;
         *) echo "Ukjent valg: $1" >&2; exit 2 ;;
     esac
 done
@@ -41,6 +46,16 @@ logg() { printf '\n==> %s\n' "$*"; }
 feil() { echo "FEIL: $*" >&2; exit 1; }
 
 [ "$(id -u)" = 0 ] || feil "må kjøres som root (sudo)"
+
+# VM eller container? I en chroot (når den ferdige containeren bygges) svarer
+# systemd-detect-virt for maskinen utenfor, så da bestemmer --lxc.
+if [ "$TVING_LXC" = 1 ]; then
+    ER_VM=0; ER_CT=1
+else
+    ER_VM=0; ER_CT=0
+    systemd-detect-virt --vm -q && ER_VM=1
+    systemd-detect-virt --container -q && ER_CT=1
+fi
 . /etc/os-release
 [ "${ID:-}" = debian ] || feil "laget for Debian, fant ${PRETTY_NAME:-ukjent}"
 [ "${VERSION_CODENAME:-}" = trixie ] || echo "Advarsel: testet mot Debian 13 (trixie), dette er ${VERSION_CODENAME:-ukjent}" >&2
@@ -72,8 +87,8 @@ logg "Installerer grunnpakker"
 "${APT[@]}" update
 "${APT[@]}" install --no-install-recommends \
     ca-certificates curl gnupg chrony avahi-daemon avahi-utils libnss-mdns \
-    python3 ffmpeg usbutils logrotate libfftw3-bin
-if systemd-detect-virt --vm -q; then
+    python3 ffmpeg usbutils logrotate libfftw3-bin git
+if [ "$ER_VM" = 1 ]; then
     "${APT[@]}" install --no-install-recommends qemu-guest-agent
 fi
 
@@ -183,17 +198,18 @@ if [ -n "$KALLESIGNAL" ]; then
 fi
 
 # I en LXC-container kjører ikke udev, så fastvaren må lastes av radiod-tjenesten selv.
-if systemd-detect-virt --container -q; then
+if [ "$ER_CT" = 1 ]; then
     install -d "/etc/systemd/system/$RADIOD.service.d"
     install -m 0644 "$MAL/config/radiod-lxc-fastvare.conf" "/etc/systemd/system/$RADIOD.service.d/lxc-fastvare.conf"
     systemctl daemon-reload
 fi
 
 # Multicast på loopback trengs når radiod og wspr-decoded går på samme maskin.
-if systemctl cat set_lo_multicast.service >/dev/null 2>&1; then
+# (Sjekker fila, ikke systemctl cat, fordi det ikke virker i en chroot.)
+if [ -e /usr/lib/systemd/system/set_lo_multicast.service ] || [ -e /lib/systemd/system/set_lo_multicast.service ]; then
     systemctl enable set_lo_multicast.service
 fi
-ip link set dev lo multicast on || true
+[ "$TVING_LXC" = 1 ] || ip link set dev lo multicast on || true   # ikke i chrooten, der er lo vertens
 
 # ---------------------------------------------------------------- Icecast
 if [ "$ICECAST" = 1 ]; then
@@ -224,7 +240,7 @@ fi
 logg "Slår på tjenestene"
 TJENESTER=(chrony avahi-daemon "$RADIOD" wspr-decoded ringsdr-power ringsdr-wspr ringsdr-forste-oppstart)
 [ "$ICECAST" = 1 ] && TJENESTER+=(icecast2)
-systemd-detect-virt --vm -q && TJENESTER+=(qemu-guest-agent)
+[ "$ER_VM" = 1 ] && TJENESTER+=(qemu-guest-agent)
 # Selvoppdatering fra GitHub virker bare når /opt/ringsdr er en git-klone (docs/oppdatering.md).
 [ -d "$MAL/.git" ] && TJENESTER+=(ringsdr-oppdater.timer)
 systemctl enable "${TJENESTER[@]}"

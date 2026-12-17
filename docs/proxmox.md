@@ -1,5 +1,7 @@
 # RingSDR på Proxmox
 
+> **Ny stasjon?** Bruk [ny-stasjon.md](ny-stasjon.md). Den laster ned en ferdig container og trenger én kommando. Denne siden beskriver hva som ligger under, og VM-veien.
+
 En mottaker kan kjøre på Proxmox VE på to måter:
 
 | | VM med USB3-kontrolleren | Privilegert LXC-container |

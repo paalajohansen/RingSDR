@@ -1,0 +1,75 @@
+# Bygger den ferdige RingSDR-containeren (proxmox/bygg-lxc-mal.sh) og legger
+# den ut som en GitHub-utgivelse. proxmox/ny-stasjon.sh henter den derfra:
+#   https://github.com/paalajohansen/RingSDR/releases/latest/download/ringsdr-mottaker-amd64.tar.zst
+#
+# - På main: bygges og legges ut når installasjonen endres, hver mandag
+#   (sikkerhetsoppdateringer fra Debian) og når noen trykker «Run workflow».
+# - I en PR: bygges bare, for å se at det virker. Ingenting legges ut.
+#
+# Endringer i agenten trenger ikke ny container: mottakerne henter koden selv
+# hver time (docs/oppdatering.md).
+name: Ferdig container (LXC-mal)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - scripts/installer-mottaker.sh
+      - proxmox/bygg-lxc-mal.sh
+      - config/**
+      - .github/workflows/lxc-mal.yml
+  pull_request:
+    paths:
+      - scripts/installer-mottaker.sh
+      - proxmox/bygg-lxc-mal.sh
+      - config/**
+      - .github/workflows/lxc-mal.yml
+  schedule:
+    - cron: "17 3 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: lxc-mal-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  bygg:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Verktøy
+        run: sudo apt-get update && sudo apt-get install -y zstd
+
+      - name: Bygg containeren
+        run: sudo proxmox/bygg-lxc-mal.sh "$RUNNER_TEMP/ringsdr-mottaker-amd64.tar.zst"
+
+      - name: Legg ut som utgivelse
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tagg="mottaker-$(date -u +%Y%m%d-%H%M)-$(git rev-parse --short HEAD)"
+          cat > "$RUNNER_TEMP/notat.md" <<NOTAT
+          Ferdig RingSDR-mottaker (LXC-container for Proxmox), bygget fra $(git rev-parse --short HEAD).
+
+          Installer på en Proxmox-vert med:
+
+              bash -c "\$(curl -fsSL https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/main/proxmox/ny-stasjon.sh)"
+
+          Se docs/ny-stasjon.md.
+          NOTAT
+          gh release create "$tagg" \
+            "$RUNNER_TEMP/ringsdr-mottaker-amd64.tar.zst" \
+            "$RUNNER_TEMP/ringsdr-mottaker-amd64.tar.zst.sha256" \
+            --title "Mottaker $(date -u +%Y-%m-%d)" --notes-file "$RUNNER_TEMP/notat.md" --latest
+          # Behold de 5 siste utgivelsene av containeren.
+          gh release list --limit 100 --json tagName --jq '.[].tagName' \
+            | grep '^mottaker-' | sort -r | tail -n +6 \
+            | xargs -r -n1 gh release delete --yes --cleanup-tag
