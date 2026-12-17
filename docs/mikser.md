@@ -56,6 +56,15 @@ Senere kan vi heller bruke SNR fra radiod (statusstrømmen), men det krever mer 
 - StreamTitle på `3686.mp3` viser hvilken mottaker som er valgt, for eksempel «Mottaker LB7PJ (av 2)». Den står også i `status-json.xsl`.
 - Strømmene fra hver mottaker, for eksempel `3686-lb7pj.mp3`, kan også lyttes på direkte.
 
+## Valg på ringqso.no
+
+Playknappen ([web/ringsdr-knapp.js](../web/ringsdr-knapp.js)) viser en meny når det finnes mer enn én strøm for frekvensen (Pål, 17.12.2026):
+
+- **Auto (beste mottaker)** spiller `3686.mp3` fra mikseren. Best lyd, rundt 2,5 s forsinkelse.
+- **LB7PJ (minst forsinkelse)** og de andre mottakerne spiller `3686-lb7pj.mp3` direkte, rundt 1 s forsinkelse.
+
+Bytter lytteren mens det spilles, går spilleren over til den nye strømmen med en gang. Valget huskes i nettleseren. Ingen endring trengs på ringqso.no, siden knappen lastes fra sdr.ringqso.no.
+
 ## Forsinkelse
 
 Mikseren spiller **1,5 s** bak klokka (`MIKSER_FORSINKELSE` i `synology/docker-compose.yml`). Det gir mottakerne tid til å kode og sende lyden fram, også over 5G. En mottaker som ikke rekker det, blir ikke brukt, og loggen sier fra. Lytteren ligger da omtrent 2,5 s bak, mot cirka 1 s med én mottaker rett til Icecast.
