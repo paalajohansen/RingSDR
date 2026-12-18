@@ -6,7 +6,8 @@ frekvensen til ringen, uten å spørre mottakeren. Det passer også med SSRC,
 som er frekvensen i Hz (se docs/lydstrom.md).
 
 Strømmen startes når ``should_listen`` sier ja, altså 60 minutter før
-starttid eller når ringen startes, og stoppes når ringen er avsluttet. Går
+starttid eller når ringen startes, og stoppes 30 minutter etter at ringen
+er avsluttet, eller 1 time etter starttid om den aldri startet. Går
 to ringer på samme frekvens samtidig, deler de strømmen.
 
 Selve kjeden (tune, pcmrecord og ffmpeg) er ``scripts/ring-til-icecast.sh``.

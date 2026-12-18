@@ -9,17 +9,17 @@ USB-strømmen til RX-888 kuttes ikke foreløpig. Det kan legges til senere med u
 | Regel | Standard | Hvorfor |
 |---|---|---|
 | Start før ringen | 65 min | Strømmen og kanalen starter 60 min før ringen (Pål, 17.12.2026, siden WSPR uansett går fra 1 time før). radiod får 5 min på å starte og laste fastvaren. |
-| Nedetid etter slutt | 15 min (60 med `--wspr`) | ringqso.no har ingen sluttid, bare status `ended`. Hvis ringen fortsetter litt, eller noen starter den igjen, går radiod fortsatt. |
+| Etter slutt | 30 min | Lydstrømmen går 30 min etter at ringen er avsluttet (Pål, 18.12.2026), og radiod går så lenge en strøm går. Ingen ekstra nedetid etter det (`--linger 0`). |
 | Minste tid av | 30 min | radiod stoppes bare hvis den får stå i minst 30 min før neste oppstart. Ringer som ligger tett, gir ingen av-og-på. |
 | Planen er gammel | 2 timer | Får agenten ikke hentet planen, brukes forrige. Er den eldre enn 2 timer, eller har vi aldri fått noen, går radiod. Bedre å bruke litt strøm enn å miste en ring. |
 
 Planen og statusen kommer fra ringqso.no: dagens ringer hentes hvert 10. minutt, og om de pågår, sjekkes hvert minutt (se `agent/README.md`). Trykker noen start på en ring tidlig, mens radiod står, oppdager agenten det innen et minutt og starter radiod med en gang. Da tar det litt tid før streamen er i gang.
 
-En planlagt ring som har passert starttid uten å bli startet, holder radiod i gang til den blir startet eller avsluttet, men høyst 3 timer etter starttid. Da regnes den som avlyst, slik ringqso.no selv avslutter en ring som aldri blir stoppet etter 3 timer. Deretter gjelder vanlig nedetid. Ringer utenfor 1–30 MHz teller ikke.
+ringqso.no har ingen sluttid, bare status `ended`. Agenten husker derfor når den så at en aktiv ring forsvant fra `/active` (innen et minutt), og regner de 30 minuttene derfra. Oppgir API-et `ended_at` eller `stopped_at`, brukes det. En ring som allerede var avsluttet da agenten startet, får ingen strøm etterpå.
 
-Når agenten starter og radiod allerede går, får den vanlig nedetid først. Da stoppes den aldri rett etter en omstart midt i en ring.
+En planlagt ring som ikke blir startet, strømmes til 1 time etter planlagt starttid (Pål, 18.12.2026, var 3 timer). Startes den senere, strømmes den som vanlig. Ringer utenfor 1–30 MHz teller ikke.
 
-Med `--wspr` går radiod en time før og etter, så WSPR-kanalene får samle spotter. Se [wspr.md](wspr.md).
+WSPR-kanalene går så lenge radiod går, altså fra 65 min før start og så lenge en lydstrøm er i gang. Se [wspr.md](wspr.md).
 
 ## Oppstart
 
@@ -64,4 +64,4 @@ Når agenten senere pakkes i Docker (se [agent.md](agent.md)), må denne delen k
 ## Kjente begrensninger
 
 - Agenten leser bare `/today`. En ring som starter før kl. 00:10, dukker først opp etter midnatt. radiod startes med en gang, men får kortere oppvarming enn 65 min.
-- Sluttid finnes ikke i API-et. Nedetiden på 15 min regnes fra den siste runden ringen var aktiv. Se [api.md](api.md).
+- Sluttid finnes ikke i API-et. De 30 minuttene etter slutt regnes fra runden agenten så at ringen ikke var aktiv lenger, og glemmes om agenten startes på nytt i mellomtiden. Se [api.md](api.md).

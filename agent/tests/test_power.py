@@ -9,10 +9,11 @@ from ringsdr.power import Decision, PowerController, PowerPolicy, Radio, decide,
 UTC = timezone.utc
 
 
-def ring(ring_id, hhmm, status="planned", mhz=3.65, name=None):
+def ring(ring_id, hhmm, status="planned", mhz=3.65, name=None, ended=None):
     return parse_session({
         "id": ring_id, "name": name or f"Ring {ring_id}", "date": "2026-11-29", "start_time": hhmm,
         "start": f"2026-11-29T{hhmm}:00+00:00", "freq_mhz": mhz, "mode": "SSB", "status": status,
+        "ended_at": f"2026-11-29T{ended}:00+00:00" if ended else None,
     })
 
 
@@ -47,12 +48,21 @@ class DecideTest(unittest.TestCase):
         # Planlagt, men ikke startet ennå selv om klokka er over: fortsatt på.
         self.assertTrue(self.d([ring(1, "19:00")], "19:20", radio_on=True))
 
-    def test_linger_after_end(self):
-        s = [ring(1, "19:00", "ended")]
-        self.assertTrue(self.d(s, "20:10", radio_on=True, last_needed="20:00"))
-        self.assertFalse(self.d(s, "20:15", radio_on=True, last_needed="20:00"))
+    def test_on_while_stream_runs_after_end(self):
+        # Strømmen (og WSPR) går 30 min etter slutt. Ingen nedetid etter det.
+        s = [ring(1, "19:00", "ended", ended="20:00")]
+        self.assertTrue(self.d(s, "20:29", radio_on=True, last_needed="20:29"))
+        self.assertFalse(self.d(s, "20:30", radio_on=True, last_needed="20:29"))
+        # Uten kjent sluttid strømmes det ikke etterpå.
+        self.assertFalse(self.d([ring(1, "19:00", "ended")], "20:05", radio_on=True, last_needed="20:00"))
+
+    def test_extra_linger(self):
+        s = [ring(1, "19:00", "ended", ended="20:00")]
+        p = PowerPolicy(linger=timedelta(minutes=15))
+        self.assertTrue(decide(s, at("20:40"), radio_on=True, last_needed=at("20:29"), policy=p).on)
+        self.assertFalse(decide(s, at("20:45"), radio_on=True, last_needed=at("20:29"), policy=p).on)
         # Er den allerede av, skrus den ikke på igjen for nedetid.
-        self.assertFalse(self.d(s, "20:05", radio_on=False, last_needed="20:00"))
+        self.assertFalse(decide(s, at("20:40"), radio_on=False, last_needed=at("20:29"), policy=p).on)
 
     def test_no_flapping_between_close_rings(self):
         s = [ring(1, "19:00", "ended"), ring(2, "22:20")]
@@ -100,9 +110,8 @@ class ControllerTest(unittest.TestCase):
         ctl = PowerController(radio=radio)
         sessions = [ring(1, "19:00")]
         ctl.update_plan(sessions, at("12:00"))
-        # Agenten starter med radioen på: nedetid først, så av.
-        self.assertTrue(ctl.step(at("12:00")).on)
-        self.assertFalse(ctl.step(at("12:15")).on)
+        # Agenten starter med radioen på uten noen ring: av.
+        self.assertFalse(ctl.step(at("12:00")).on)
         self.assertFalse(radio.state["on"])
         self.assertIn("systemctl stop radiod@ringsdr-hf", radio.cmds)
         radio.cmds.clear()
@@ -113,9 +122,9 @@ class ControllerTest(unittest.TestCase):
         ctl.step(at("19:05"))
         ctl.update_plan([ring(1, "19:00", "active")], at("20:00"))
         ctl.step(at("20:00"))
-        ctl.update_plan([ring(1, "19:00", "ended")], at("20:01"))
-        self.assertTrue(ctl.step(at("20:10")).on)
-        self.assertFalse(ctl.step(at("20:16")).on)
+        ctl.update_plan([ring(1, "19:00", "ended", ended="20:01")], at("20:01"))
+        self.assertTrue(ctl.step(at("20:30")).on)
+        self.assertFalse(ctl.step(at("20:31")).on)
         self.assertFalse(radio.state["on"])
 
     def test_safe_without_plan_or_stale_plan(self):

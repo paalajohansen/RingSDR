@@ -1,4 +1,5 @@
 import unittest
+from datetime import datetime, timedelta, timezone
 
 from ringsdr.plan import parse_session
 from ringsdr.watch import RingWatcher, merge_active
@@ -48,6 +49,38 @@ class WatcherTest(unittest.TestCase):
         t[0] += 60
         client.active_items = []
         self.assertEqual([s.status for s in w.poll()], ["ended", "planned"])
+
+    def test_end_time_is_remembered(self):
+        t = [0.0]
+        wall = [datetime(2026, 11, 29, 19, 0, tzinfo=timezone.utc)]
+        client = FakeClient()
+        w = RingWatcher(client, clock=lambda: t[0], wall=lambda: wall[0])
+        w.poll()
+
+        def tick():
+            t[0] += 60
+            wall[0] += timedelta(minutes=1)
+            return w.poll()
+
+        client.active_items = [item(1, "active")]
+        tick()
+        client.active_items = []
+        sessions = tick()  # 19:02: ringen er borte fra /active
+        ended_at = datetime(2026, 11, 29, 19, 2, tzinfo=timezone.utc)
+        self.assertEqual(sessions[0].ended_at, ended_at)
+        # /today hentes på nytt og sier ended uten sluttid: vi husker vår.
+        client.today_items = [item(1, "ended"), item(2)]
+        while client.calls[-1] != "today" or len(client.calls) < 4:
+            sessions = tick()
+        self.assertEqual(sessions[0].ended_at, ended_at)
+        self.assertTrue(sessions[0].should_listen(ended_at + timedelta(minutes=29)))
+        self.assertFalse(sessions[0].should_listen(ended_at + timedelta(minutes=30)))
+
+    def test_ring_never_seen_active_gets_no_end_time(self):
+        client = FakeClient()
+        client.today_items = [item(1, "ended")]
+        w = RingWatcher(client)
+        self.assertIsNone(w.poll()[0].ended_at)
 
     def test_active_ring_not_in_today_is_added(self):
         merged = merge_active([parse_session(item(1))], [parse_session(item(9, "active"))])
