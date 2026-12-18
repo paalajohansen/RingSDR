@@ -9,8 +9,9 @@ Reglene (se docs/strom.md):
 * **Oppvarming:** Radioen skrus på ``warmup`` (65 min) før en ring starter,
   så RX-888 har fått fastvare og radiod er klar lenge før kanalen stilles inn
   60 minutter før start.
-* **Nedetid:** Når siste ring er avsluttet, står radioen på i ``linger``
-  (15 min) til, i tilfelle ringen fortsetter eller noen starter den på nytt.
+* **Nedetid:** Radioen står på så lenge en strøm går (``should_listen``),
+  altså til 30 min etter at ringen er avsluttet. ``linger`` (0 min) kan
+  legge til mer. WSPR går dermed så lenge en lydstrøm går.
 * **Ikke av og på hele tiden:** Radioen skrus bare av hvis den får stå av i
   minst ``min_off`` (30 min) før neste oppvarming.
 * **Trygt ved feil:** Får agenten ikke hentet planen, brukes forrige plan. Er
@@ -43,7 +44,7 @@ RX888_RUNNING = "00f1"
 @dataclass(frozen=True)
 class PowerPolicy:
     warmup: timedelta = timedelta(minutes=65)
-    linger: timedelta = timedelta(minutes=15)
+    linger: timedelta = timedelta(0)
     min_off: timedelta = timedelta(minutes=30)
     # Hvor gammel planen kan være før vi ikke stoler på den lenger.
     stale_after: timedelta = timedelta(hours=2)

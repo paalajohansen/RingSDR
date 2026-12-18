@@ -14,9 +14,13 @@ from typing import Any, Optional
 # (Pål, 17.12.2026: 60 min, samtidig med WSPR. Var 15 min før.)
 PRE_ROLL = timedelta(minutes=60)
 
-# En planlagt ring som ikke er startet så lenge etter starttid, regnes som
-# avlyst. Det samme som ringqso.no gjør med en ring som aldri blir stoppet.
-NO_SHOW_AFTER = timedelta(hours=3)
+# Hvor lenge strømmen går etter at ringen er avsluttet (Pål, 18.12.2026).
+POST_ROLL = timedelta(minutes=30)
+
+# En planlagt ring som ikke er startet så lenge etter starttid, får ikke lenger
+# strøm (Pål, 18.12.2026: 1 time, var 3). Startes den senere, strømmes den
+# som vanlig.
+NO_SHOW_AFTER = timedelta(hours=1)
 
 # RX-888 dekker bare 1–30 MHz (se maskinvare.md). Ringer utenfor dette
 # området får ingen egen stream.
@@ -36,6 +40,9 @@ class RingSession:
     freq_hz: Optional[int]
     mode: str  # slik ringqso.no oppgir den, f.eks. SSB eller FM
     status: str  # planned, active eller ended
+    # Når ringen ble avsluttet. Fra API-et hvis det oppgir det, ellers første
+    # gang agenten så at en aktiv ring var borte (se watch.py).
+    ended_at: Optional[datetime] = None
 
     @property
     def radiod_mode(self) -> Optional[str]:
@@ -50,16 +57,18 @@ class RingSession:
     def should_listen(self, now: datetime) -> bool:
         """Skal mottakeren være stilt inn på denne ringen nå?
 
-        Ja når ringen pågår, og fra 60 minutter før starttid for en planlagt
-        ring. Nei når den er avsluttet. Det finnes ingen sluttid i API-et, så
-        en planlagt ring som ikke er startet, lyttes på til den blir startet
-        eller avsluttet, men høyst 3 timer etter starttid. Da regnes den som
-        avlyst. Ringer utenfor 1–30 MHz lyttes det aldri på.
+        Ja fra 60 minutter før starttid, mens ringen pågår, og i 30 minutter
+        etter at den er avsluttet. En planlagt ring som ikke er startet,
+        lyttes på til 1 time etter starttid. Vet vi ikke når en avsluttet ring
+        ble avsluttet (agenten så den aldri aktiv), lyttes det ikke. Ringer
+        utenfor 1–30 MHz lyttes det aldri på.
         """
-        if not self.in_range or self.status == "ended":
+        if not self.in_range:
             return False
         if self.status == "active":
             return True
+        if self.status == "ended":
+            return self.ended_at is not None and now < self.ended_at + POST_ROLL
         if self.start is None:
             return False
         return self.start - PRE_ROLL <= now < self.start + NO_SHOW_AFTER
@@ -108,6 +117,7 @@ def parse_session(item: dict[str, Any]) -> RingSession:
         freq_hz=_freq_hz(item, ring),
         mode=str(pick("mode") or ""),
         status=str(pick("status") or "planned"),
+        ended_at=_parse_dt(pick("ended_at", "stopped_at")),
     )
 
 

@@ -4,9 +4,9 @@ Når radioen likevel går for en ring, kan vi like gjerne lytte på WSPR på all
 
 ## Når
 
-Med `ringsdr power --watch --wspr` går radiod fra **65 minutter før** (strømmen starter uansett 60 min før) en ring starter til **1 time etter** at den er avsluttet. WSPR-kanalene ligger fast i radiod-oppsettet, så de dekoder så lenge radiod går. radiod skrus fortsatt bare av hvis den får stå av minst 30 minutter. Er det under 2,5 timer fra en ring er slutt til neste starter, står den derfor på hele tida mellom dem.
+WSPR går **så lenge en lydstrøm er i gang** (Pål, 18.12.2026). radiod skrus på 65 minutter før en ring starter (strømmen starter 60 min før), og står til strømmen stopper: 30 minutter etter at ringen er avsluttet, eller 1 time etter planlagt start om ringen aldri startet. WSPR-kanalene ligger fast i radiod-oppsettet, så de dekoder så lenge radiod går. radiod skrus fortsatt bare av hvis den får stå av minst 30 minutter, så ringer som ligger tett, gir WSPR hele tida mellom dem.
 
-Uten `--wspr` skrus radiod på 65 minutter før og står 15 minutter etter (se [strom.md](strom.md)). `--warmup` og `--linger` overstyrer begge deler.
+`--wspr` godtas fortsatt, men endrer ingenting lenger. `--warmup` og `--linger` (ekstra minutter etter strømmen) overstyrer (se [strom.md](strom.md)).
 
 ## Bånd
 

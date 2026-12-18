@@ -38,7 +38,7 @@ Ringer utenfor 1–30 MHz, for eksempel på 2 m, hoppes over, fordi RX-888 bare 
 
 ## Strømsparing
 
-`python3 -m ringsdr power --watch` skrur radioen av når ingen ring går, og på igjen 20 minutter før neste. Den stopper og starter `radiod@ringsdr-hf` med systemctl. Uten datastrøm blir både RX-888 og PC-en kjøligere. USB-strømmen kuttes ikke. Radioen står på i 15 minutter etter siste ring og skrus bare av hvis den får stå av i minst 30 minutter.
+`python3 -m ringsdr power --watch` skrur radioen av når ingen ring går, og på igjen 20 minutter før neste. Den stopper og starter `radiod@ringsdr-hf` med systemctl. Uten datastrøm blir både RX-888 og PC-en kjøligere. USB-strømmen kuttes ikke. Radioen står på så lenge en lydstrøm går (til 30 minutter etter at ringen er avsluttet) og skrus bare av hvis den får stå av i minst 30 minutter.
 
 ```bash
 python3 -m ringsdr power                  # vis om radioen skal stå på nå, og hvorfor

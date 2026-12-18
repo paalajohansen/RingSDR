@@ -1,5 +1,5 @@
 # Stopper radiod når ingen ring går, og starter den igjen før neste ring
-# (1 time før med --wspr). Se docs/strom.md og docs/wspr.md.
+# (65 min før). Se docs/strom.md og docs/wspr.md.
 #
 #   sudo cp config/ringsdr-power.service /etc/systemd/system/
 #   sudo systemctl daemon-reload
@@ -15,8 +15,9 @@ Wants=network-online.target
 [Service]
 Type=simple
 WorkingDirectory=/opt/ringsdr/agent
-# --wspr: radiod går fra 1 time før til 1 time etter ringene, så WSPR-kanalene
-# får tid til å samle spotter (docs/wspr.md). Uten --wspr: 20 min før og 15 min etter.
+# radiod (og dermed WSPR) går fra 65 min før ringen og så lenge en strøm går:
+# 30 min etter slutt, eller 1 t etter start om ringen aldri startet.
+# --wspr endrer ingenting lenger, men står for gamle oppsett (docs/wspr.md).
 # --stream: én Icecast-strøm per ring, med frekvensen i kHz som navn (3686.mp3).
 # Adressen og passordet til Icecast står i /etc/ringsdr/icecast.env
 # (ICECAST_URL, ICECAST_PASSORD og ICECAST_TLS=1 mot sdr.ringqso.no).
