@@ -29,7 +29,7 @@ Kommandoen ligger i [scripts/ring-til-icecast.sh](../scripts/ring-til-icecast.sh
 pcmrecord --catmode --ssrc 3686000 hf-pcm.local \
  | ffmpeg -fflags +nobuffer -probesize 32 -analyzeduration 0 \
    -f s16le -ar 12000 -ac 1 -i - \
-   -af "highpass=f=150,lowpass=f=3000,speechnorm=e=3:r=0.0001:l=1" \
+   -af "adeclick,highpass=f=150,lowpass=f=3000,<autonotch>,afftdn=…,speechnorm=e=3:r=0.0001:l=1" \
    -c:a libmp3lame -b:a 64k -ar 24000 -flush_packets 1 \
    -content_type audio/mpeg -f mp3 \
    icecast://source:PASSORD@ringqso.no:8000/3686.mp3
@@ -37,6 +37,7 @@ pcmrecord --catmode --ssrc 3686000 hf-pcm.local \
 
 - `speechnorm` jevner ut volumet mellom sterke og svake stasjoner, og det betyr mye på SSB. Vi brukte `loudnorm` før, men den legger til 3 sekunder forsinkelse. `e=3` er mildere enn `e=6.25`, som vi startet med, og løfter mindre sus mellom ordene.
 - **64 kbit/s og 24 kHz.** Med 48 kbit/s og 22 050 Hz ble lyden for dårlig (Pål, 16.12.2026). Båndet slipper gjennom 150–3000 Hz. `RINGSDR_BITRATE` og `RINGSDR_FILTER` overstyrer bitraten og filteret uten at skriptet må endres.
+- **Støyfiltre** (Pål, 20.12.2026): noiseblanker (`adeclick`), autonotch (NLMS-prediktor med `anlms`) og støyreduksjon (`afftdn`) er på som standard, i den rekkefølgen, før `speechnorm`. radiod har ingen støyfiltre for SSB-kanaler (bare faste spur-notcher i front-enden), så de ligger i ffmpeg. Målt på syntetisk tale med hvit støy, en 1 kHz bæretone og smell: støyen i pausene gikk fra −22 til −45 dBFS, bæretonen ned cirka 13 dB, smellene ned cirka 13 dB, mens talen var nesten uendret. `afftdn` legger til 25 ms forsinkelse, og kjeden bruker cirka 1 % av en CPU-kjerne per strøm. `nf=-32` passer støygulvet AGC-en i radiod holder på et stille bånd (−30 dBFS). Sett `RINGSDR_NB=0`, `RINGSDR_ANF=0` eller `RINGSDR_NR=0` i `/etc/ringsdr/icecast.env` for å skru av ett av dem.
 - `-flush_packets 1` og flaggene før `-f s16le` holder forsinkelsen i ffmpeg på cirka 0,2 s. Se [forsinkelse.md](forsinkelse.md).
 - Vi bruker MP3 fordi det spilles av overalt, også på eldre iPhones. Opus kan legges til som et ekstra mountpoint.
 - Vil vi ta opp ringen, kan `-f tee` skrive til fil samtidig.
