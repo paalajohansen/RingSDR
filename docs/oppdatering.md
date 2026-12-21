@@ -9,6 +9,8 @@ Mottakeren henter ny kode selv fra GitHub. Repoet er offentlig, så det trengs i
 
 Det spør ikke ringqso.no-API-et. Lokale innstillinger ligger i `/etc/ringsdr/` og `/etc/radio/`, og de blir ikke rørt.
 
+Selve Proxmox-verten oppdateres for seg, en gang i uka, se [proxmox-oppdatering.md](proxmox-oppdatering.md).
+
 Dette er en enkel løsning for én mottaker vi eier selv. Signerte utgivelser for andres mottakere er beskrevet i [agent.md](agent.md#selvoppdatering).
 
 ## Gjøre en eksisterende mottaker om til en git-klone

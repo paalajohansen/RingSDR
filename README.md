@@ -51,6 +51,7 @@ Den spør om kallesignal, lokator og Icecast-passord. Trinn for trinn, fra tom P
 | [docs/mikser.md](docs/mikser.md) | Mikseren på NAS-en: flere mottakere, tidskode i MP3-rammene, X-fade etter SNR |
 | [docs/agent.md](docs/agent.md) | Programvaren på hver mottakerplass: selvoppdatering, sikkerhet, heartbeat |
 | [docs/oppdatering.md](docs/oppdatering.md) | Hvordan mottakeren henter ny kode fra GitHub selv (git-klone og timer) |
+| [docs/proxmox-oppdatering.md](docs/proxmox-oppdatering.md) | Ukentlig apt-oppdatering og omstart av Proxmox-verten når ingen ring går |
 | [docs/strom.md](docs/strom.md) | Strømsparing: radiod står når ingen ring går |
 | [docs/wspr.md](docs/wspr.md) | WSPR på alle bånd fra 1 time før til 1 time etter ringene, lastet opp til wsprnet |
 | [docs/ny-stasjon.md](docs/ny-stasjon.md) | Trinn for trinn: sett opp en ny lyttestasjon på Proxmox med én kommando |
