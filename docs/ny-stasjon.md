@@ -119,7 +119,7 @@ pct enter 100
 /opt/ringsdr/scripts/sett-stasjon.sh --passord-stdin      # skriv passordet og trykk Enter
 ```
 
-Stasjonen henter ny RingSDR-kode fra GitHub selv hver time, men ikke mens en ring strømmes ([oppdatering.md](oppdatering.md)). Du trenger ikke gjøre noe.
+Stasjonen henter ny RingSDR-kode fra GitHub selv hver time, men ikke mens en ring strømmes ([oppdatering.md](oppdatering.md)). Du trenger ikke gjøre noe. Proxmox-maskinen selv får `apt`-oppdateringer en gang i uka, og startes på nytt etter en ny kjerne, men bare når ingen ring går ([proxmox-oppdatering.md](proxmox-oppdatering.md)).
 
 ## Valg for installasjonen
 
@@ -137,6 +137,7 @@ bash -c "$(curl -fsSL https://raw.githubusercontent.com/paalajohansen/RingSDR/ma
 | `--lagring local-zfs`, `--bro vmbr1` | Hvor disken skal ligge og hvilket nettverk den skal på |
 | `--disk 64`, `--kjerner 4`, `--minne 4096` | Størrelsen på containeren |
 | `--uten-selvoppdatering` | Ikke hent ny kode fra GitHub hver time |
+| `--uten-vertsoppdatering` | Ikke oppdater Proxmox-maskinen selv hver uke |
 | `--fra-bunnen` | Installer alt i en tom Debian 13-container i stedet for å laste ned den ferdige (10–20 min) |
 | `--ja` | Svar standardsvaret på alle ja/nei-spørsmål |
 
