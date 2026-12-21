@@ -1,0 +1,54 @@
+# Oppdatering av Proxmox-verten
+
+Verten oppdaterer seg selv en gang i uka med [proxmox/oppdater-vert.sh](../proxmox/oppdater-vert.sh). Dette gjelder selve Proxmox (Debian og PVE-pakkene). Koden i containeren oppdateres for seg, se [oppdatering.md](oppdatering.md).
+
+## Slik virker det
+
+`ringsdr-oppdater-vert.timer` starter skriptet hver natt rundt 04:00. Skriptet
+
+1. gjør ingenting hvis det er mindre enn 7 dager siden forrige oppdatering,
+2. gjør ingenting hvis en mottaker er i bruk, altså hvis `radiod` kjører i en container som går (da prøver det igjen neste natt),
+3. kjører `apt-get update`, `full-upgrade` og `autoremove`, og beholder egne endringer i konfigurasjonsfiler,
+4. starter verten på nytt om 1 minutt hvis en ny kjerne er installert, men bare hvis ingen mottaker har blitt tatt i bruk mens oppdateringen gikk.
+
+Strømsparingen stopper `radiod` når ingen ring går, og starter den 65 minutter før neste ring. Står `radiod`, er det minst en halvtime til den trengs. Det er god tid til oppdatering og omstart. Containerne har `onboot 1`, så de starter av seg selv etterpå.
+
+Skriptet spør ikke ringqso.no-API-et.
+
+## Installere
+
+Som root på verten:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/paalajohansen/ringsdr/main/proxmox/oppdater-vert.sh \
+     -o /usr/local/sbin/ringsdr-oppdater-vert
+chmod 755 /usr/local/sbin/ringsdr-oppdater-vert
+ringsdr-oppdater-vert --installer
+ringsdr-oppdater-vert --sjekk
+```
+
+`--installer` lager `ringsdr-oppdater-vert.service` og `.timer` i `/etc/systemd/system/`, og innstillingsfila `/etc/default/ringsdr-oppdater-vert` hvis den ikke finnes.
+
+Pakkekildene må virke uten abonnement. Står `enterprise.proxmox.com` på uten nøkkel, feiler `apt-get update`, og ingenting blir oppdatert. Bruk `pve-no-subscription` (i PVE 9: `/etc/apt/sources.list.d/*.sources`).
+
+## Innstillinger
+
+I `/etc/default/ringsdr-oppdater-vert`:
+
+| | Standard | |
+|---|---|---|
+| `DAGER` | 7 | Minste antall dager mellom hver oppdatering |
+| `OMSTART` | ja | `nei`: start aldri på nytt selv, bare logg at omstart trengs |
+
+Er en kjerne festet med `proxmox-boot-tool kernel pin`, vil skriptet tro at den nyeste kjernen ikke kjører, og starte på nytt etter hver oppdatering. Sett da `OMSTART=nei`.
+
+## For hånd
+
+```bash
+ringsdr-oppdater-vert --sjekk          # sist oppdatert, mottakere i bruk, pakker som venter
+ringsdr-oppdater-vert --nå             # oppdater nå, selv om det ikke har gått en uke
+journalctl -u ringsdr-oppdater-vert    # hva timeren har gjort
+systemctl list-timers ringsdr-oppdater-vert.timer
+```
+
+`--nå` venter fortsatt hvis en mottaker er i bruk.
