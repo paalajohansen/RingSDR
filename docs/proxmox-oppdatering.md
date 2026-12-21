@@ -17,7 +17,7 @@ Skriptet spør ikke ringqso.no-API-et.
 
 ## Installere
 
-Som root på verten:
+En ny stasjon satt opp med [ny-stasjon.sh](ny-stasjon.md) får dette automatisk (slå av med `--uten-vertsoppdatering`). På en vert som ble satt opp før, kjør dette én gang som root:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/paalajohansen/ringsdr/main/proxmox/oppdater-vert.sh \

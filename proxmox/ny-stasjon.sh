@@ -18,6 +18,7 @@
 #   --disk GB --kjerner N --minne MB   standard 64, 4 og 4096
 #   --icecast VERT:PORT           standard sdr.ringqso.no:443 (TLS)
 #   --uten-selvoppdatering        ikke hent ny kode fra GitHub hver time
+#   --uten-vertsoppdatering       ikke oppdater Proxmox-verten selv hver uke
 #   --fra-bunnen                  ikke last ned den ferdige containeren, installer alt
 #                                 i en ny Debian 13-container (tar 10–20 min)
 #   --gren GREN                   git-grenen som brukes (standard main)
@@ -41,6 +42,7 @@ KJERNER=4
 MINNE=4096
 ICECAST=sdr.ringqso.no:443
 SELVOPPDATERING=1
+VERTSOPPDATERING=1
 FRA_BUNNEN=0
 JA=0
 
@@ -58,10 +60,11 @@ while [ $# -gt 0 ]; do
         --minne) MINNE=${2:?}; shift 2 ;;
         --icecast) ICECAST=${2:?}; shift 2 ;;
         --uten-selvoppdatering) SELVOPPDATERING=0; shift ;;
+        --uten-vertsoppdatering) VERTSOPPDATERING=0; shift ;;
         --fra-bunnen) FRA_BUNNEN=1; shift ;;
         --gren) GREN=${2:?}; shift 2 ;;
         -j|--ja) JA=1; shift ;;
-        -h|--help) sed -n '2,27p' "$0" 2>/dev/null || echo "Se docs/ny-stasjon.md"; exit 0 ;;
+        -h|--help) sed -n '2,25p' "$0" 2>/dev/null || echo "Se docs/ny-stasjon.md"; exit 0 ;;
         *) echo "Ukjent valg: $1" >&2; exit 2 ;;
     esac
 done
@@ -203,6 +206,7 @@ cat <<EOF
     Container:    $CTID «$NAVN», $KJERNER kjerner, $MINNE MB minne, $DISK GB på $LAGRING, bro $BRO
     Installasjon: $([ "$FRA_BUNNEN" = 1 ] && echo "fra bunnen (10–20 min)" || echo "ferdig container fra GitHub")
     Oppdatering:  $([ "$SELVOPPDATERING" = 1 ] && echo "henter ny kode fra GitHub hver time" || echo "av")
+    Verten:       $([ "$VERTSOPPDATERING" = 1 ] && echo "apt-oppdatering en gang i uka når ingen ring går" || echo "oppdateres ikke automatisk")
 
 EOF
 ja_nei "Lage stasjonen nå?" j || { echo "Avbrutt."; exit 1; }
@@ -218,6 +222,23 @@ EOF
 udevadm control --reload
 udevadm trigger --subsystem-match=usb --attr-match=idVendor=04b4 || true
 ok "/etc/udev/rules.d/71-rx888-lxc.rules"
+
+# ---------------------------------------------------------------- vertsoppdatering
+if [ "$VERTSOPPDATERING" = 1 ]; then
+    logg "Slår på ukentlig oppdatering av Proxmox-verten"
+    # Se docs/proxmox-oppdatering.md. Oppdaterer bare når radiod står.
+    if curl -fsSL "https://raw.githubusercontent.com/$GITHUB/$GREN/proxmox/oppdater-vert.sh" \
+            -o /usr/local/sbin/ringsdr-oppdater-vert.ny \
+        && bash -n /usr/local/sbin/ringsdr-oppdater-vert.ny; then
+        chmod 755 /usr/local/sbin/ringsdr-oppdater-vert.ny
+        mv /usr/local/sbin/ringsdr-oppdater-vert.ny /usr/local/sbin/ringsdr-oppdater-vert
+        /usr/local/sbin/ringsdr-oppdater-vert --installer >/dev/null
+        ok "ringsdr-oppdater-vert.timer (hver natt, oppdaterer når det har gått en uke)"
+    else
+        rm -f /usr/local/sbin/ringsdr-oppdater-vert.ny
+        advar "fikk ikke hentet oppdater-vert.sh. Verten oppdateres ikke automatisk (se docs/proxmox-oppdatering.md)."
+    fi
+fi
 
 # ---------------------------------------------------------------- malen
 MAL=""
