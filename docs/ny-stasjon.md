@@ -38,10 +38,7 @@ Du installerer Proxmox selv. Resten gjør ett skript som du limer inn i Proxmox.
 
 1. Åpne adressen fra steg 2 i nettleseren på en annen PC. Nettleseren advarer om sertifikatet. Det er normalt, velg å gå videre.
 2. Logg inn som `root` med passordet ditt, «Linux PAM» som realm. Meldingen om abonnement kan du lukke. RingSDR trenger ikke abonnement.
-3. Slå på de gratis oppdateringene: velg maskinen din i venstre kolonne (under «Datacenter»), så **Updates → Repositories**.
-   - Trykk **Add** og velg **No-Subscription**.
-   - Marker de to som heter **enterprise** (`pve-enterprise` og `ceph … enterprise`) og trykk **Disable**.
-4. Gå til **Updates**, trykk **Refresh**, og så **Upgrade**. Et vindu åpnes og spør om du vil fortsette. Svar `y`. Start maskinen på nytt etterpå hvis den ber om det (**Reboot** øverst til høyre).
+3. Du trenger ikke gjøre noe med pakkekildene eller oppdateringene. Installasjonen i steg 5 slår av enterprise-kildene og bruker den gratis `pve-no-subscription`-kilden. Proxmox oppdaterer seg selv første natt og deretter en gang i uka, men bare når ingen ring går ([proxmox-oppdatering.md](proxmox-oppdatering.md)).
 
 ## 4. Koble til RX-888
 

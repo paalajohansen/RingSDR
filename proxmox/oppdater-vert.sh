@@ -14,6 +14,11 @@
 #
 #   ringsdr-oppdater-vert --sjekk   # viser hva som ville skjedd, endrer ingenting
 #   ringsdr-oppdater-vert --nå      # oppdaterer nå, selv om det ikke har gått en uke
+#   ringsdr-oppdater-vert --kilder  # bare: slå av enterprise, slå på pve-no-subscription
+#
+# Pakkekildene: RingSDR bruker den gratis pve-no-subscription-kilden, ikke
+# enterprise. Skriptet slår av enterprise-kildene og legger inn
+# no-subscription før hver oppdatering, også etter en ny Proxmox-versjon.
 #
 # «I bruk» betyr at radiod kjører i en container som går. Strømsparingen
 # (ringsdr power) stopper radiod når ingen ring går, og starter den 65 min før
@@ -60,6 +65,54 @@ trenger_omstart() {
     [ -n "$nyeste" ] && [ "$nyeste" != "$(uname -r)" ]
 }
 
+# Slår av enterprise-kildene (pve og ceph) og legger inn pve-no-subscription.
+# Gjør ingenting hvis det allerede er slik.
+bruk_community() {
+    local f kode
+    kode=$(. /etc/os-release && echo "$VERSION_CODENAME")
+    shopt -s nullglob
+    for f in /etc/apt/sources.list.d/*.sources; do
+        grep -q 'enterprise\.proxmox\.com' "$f" || continue
+        # deb822: legg til «Enabled: no» i hver blokk med enterprise som ikke har Enabled.
+        awk 'BEGIN { RS = ""; ORS = "\n\n" }
+             /enterprise\.proxmox\.com/ && !/(^|\n)Enabled:/ { $0 = $0 "\nEnabled: no" }
+             { print }' "$f" > "$f.ny"
+        if ! cmp -s "$f" "$f.ny"; then
+            mv "$f.ny" "$f"
+            logg "slo av enterprise i $f"
+        else
+            rm -f "$f.ny"
+        fi
+    done
+    for f in /etc/apt/sources.list /etc/apt/sources.list.d/*.list; do
+        if grep -q '^[[:space:]]*deb .*enterprise\.proxmox\.com' "$f"; then
+            sed -i 's|^\([[:space:]]*deb .*enterprise\.proxmox\.com.*\)|# \1|' "$f"
+            logg "slo av enterprise i $f"
+        fi
+    done
+    if grep -hs -v '^[[:space:]]*#' /etc/apt/sources.list /etc/apt/sources.list.d/*.list \
+            /etc/apt/sources.list.d/*.sources | grep -q 'pve-no-subscription'; then
+        shopt -u nullglob
+        return 0
+    fi
+    shopt -u nullglob
+    if [ "$kode" = bookworm ]; then
+        echo "deb http://download.proxmox.com/debian/pve bookworm pve-no-subscription" \
+            > /etc/apt/sources.list.d/pve-no-subscription.list
+        logg "la inn /etc/apt/sources.list.d/pve-no-subscription.list"
+    else
+        {
+            echo "Types: deb"
+            echo "URIs: http://download.proxmox.com/debian/pve"
+            echo "Suites: $kode"
+            echo "Components: pve-no-subscription"
+            [ -e /usr/share/keyrings/proxmox-archive-keyring.gpg ] \
+                && echo "Signed-By: /usr/share/keyrings/proxmox-archive-keyring.gpg"
+        } > /etc/apt/sources.list.d/proxmox.sources
+        logg "la inn /etc/apt/sources.list.d/proxmox.sources (pve-no-subscription, $kode)"
+    fi
+}
+
 dager_siden_sist() {
     [ -e "$STEMPEL" ] || { echo 9999; return; }
     echo $(( ($(date +%s) - $(stat -c %Y "$STEMPEL")) / 86400 ))
@@ -67,6 +120,7 @@ dager_siden_sist() {
 
 installer() {
     local meg
+    bruk_community
     meg=$(readlink -f "$0")
     cat > /etc/systemd/system/ringsdr-oppdater-vert.service <<EOF
 # Oppdaterer Proxmox-verten. Startes av ringsdr-oppdater-vert.timer.
@@ -108,15 +162,21 @@ EOF
 
 MODUS=vanlig
 case "${1:-}" in
-    --installer) installer; exit 0 ;;
+    --installer) MODUS=installer ;;
+    --kilder) MODUS=kilder ;;
     --sjekk) MODUS=sjekk ;;
     --nå|--na) MODUS=naa ;;
     "") ;;
-    *) echo "Bruk: $0 [--installer | --sjekk | --nå]" >&2; exit 2 ;;
+    *) echo "Bruk: $0 [--installer | --sjekk | --nå | --kilder]" >&2; exit 2 ;;
 esac
 
 [ "$(id -u)" = 0 ] || { logg "må kjøres som root"; exit 1; }
 command -v pveversion >/dev/null || { logg "dette er ikke en Proxmox-vert"; exit 1; }
+
+case "$MODUS" in
+    installer) installer; exit 0 ;;
+    kilder) bruk_community; exit 0 ;;
+esac
 
 exec 9>"$LAAS"
 flock -n 9 || { logg "kjører allerede"; exit 0; }
@@ -128,7 +188,7 @@ if [ "$MODUS" = sjekk ]; then
     logg "$(pveversion)"
     logg "sist oppdatert: $( [ -e "$STEMPEL" ] && date -r "$STEMPEL" '+%F %R' || echo aldri) ($SIDEN dager siden, grense $DAGER)"
     logg "mottakere i bruk: ${OPPTATT:-ingen}"
-    apt-get update -q >/dev/null
+    apt-get update -q >/dev/null 2>&1 || logg "apt-get update feilet. Står enterprise-kilden på? Kjør med --kilder."
     logg "pakker som venter: $(apt-get -s full-upgrade | grep -c '^Inst' || true)"
     trenger_omstart && logg "omstart trengs allerede nå (kjører $(uname -r))" || true
     exit 0
@@ -145,6 +205,7 @@ if [ -n "$OPPTATT" ]; then
 fi
 
 logg "starter oppdatering ($(pveversion))"
+bruk_community
 apt-get update -q
 apt-get "${APT_VALG[@]}" full-upgrade
 apt-get "${APT_VALG[@]}" autoremove --purge
