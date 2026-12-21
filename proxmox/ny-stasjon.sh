@@ -223,21 +223,23 @@ udevadm control --reload
 udevadm trigger --subsystem-match=usb --attr-match=idVendor=04b4 || true
 ok "/etc/udev/rules.d/71-rx888-lxc.rules"
 
-# ---------------------------------------------------------------- vertsoppdatering
-if [ "$VERTSOPPDATERING" = 1 ]; then
-    logg "Slår på ukentlig oppdatering av Proxmox-verten"
-    # Se docs/proxmox-oppdatering.md. Oppdaterer bare når radiod står.
-    if curl -fsSL "https://raw.githubusercontent.com/$GITHUB/$GREN/proxmox/oppdater-vert.sh" \
-            -o /usr/local/sbin/ringsdr-oppdater-vert.ny \
-        && bash -n /usr/local/sbin/ringsdr-oppdater-vert.ny; then
-        chmod 755 /usr/local/sbin/ringsdr-oppdater-vert.ny
-        mv /usr/local/sbin/ringsdr-oppdater-vert.ny /usr/local/sbin/ringsdr-oppdater-vert
+# ---------------------------------------------------------------- pakkekilder og vertsoppdatering
+logg "Pakkekilder på verten (pve-no-subscription, ikke enterprise)"
+# Se docs/proxmox-oppdatering.md. Oppdatering skjer bare når radiod står.
+if curl -fsSL "https://raw.githubusercontent.com/$GITHUB/$GREN/proxmox/oppdater-vert.sh" \
+        -o /usr/local/sbin/ringsdr-oppdater-vert.ny \
+    && bash -n /usr/local/sbin/ringsdr-oppdater-vert.ny; then
+    chmod 755 /usr/local/sbin/ringsdr-oppdater-vert.ny
+    mv /usr/local/sbin/ringsdr-oppdater-vert.ny /usr/local/sbin/ringsdr-oppdater-vert
+    /usr/local/sbin/ringsdr-oppdater-vert --kilder | sed 's/^/    /'
+    ok "enterprise av, pve-no-subscription på"
+    if [ "$VERTSOPPDATERING" = 1 ]; then
         /usr/local/sbin/ringsdr-oppdater-vert --installer >/dev/null
         ok "ringsdr-oppdater-vert.timer (hver natt, oppdaterer når det har gått en uke)"
-    else
-        rm -f /usr/local/sbin/ringsdr-oppdater-vert.ny
-        advar "fikk ikke hentet oppdater-vert.sh. Verten oppdateres ikke automatisk (se docs/proxmox-oppdatering.md)."
     fi
+else
+    rm -f /usr/local/sbin/ringsdr-oppdater-vert.ny
+    advar "fikk ikke hentet oppdater-vert.sh. Sjekk pakkekildene selv (docs/proxmox-oppdatering.md)."
 fi
 
 # ---------------------------------------------------------------- malen

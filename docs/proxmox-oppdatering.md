@@ -29,7 +29,14 @@ ringsdr-oppdater-vert --sjekk
 
 `--installer` lager `ringsdr-oppdater-vert.service` og `.timer` i `/etc/systemd/system/`, og innstillingsfila `/etc/default/ringsdr-oppdater-vert` hvis den ikke finnes.
 
-Pakkekildene må virke uten abonnement. Står `enterprise.proxmox.com` på uten nøkkel, feiler `apt-get update`, og ingenting blir oppdatert. Bruk `pve-no-subscription` (i PVE 9: `/etc/apt/sources.list.d/*.sources`).
+## Pakkekilder
+
+RingSDR bruker den gratis `pve-no-subscription`-kilden, ikke enterprise. Skriptet ordner det selv, både ved installering og før hver oppdatering (en ny Proxmox-versjon kan legge enterprise inn igjen):
+
+- Enterprise-kildene for PVE og Ceph får `Enabled: no` (`.sources`-filer i PVE 9) eller kommenteres ut (`.list`-filer i PVE 8).
+- Finnes ingen `pve-no-subscription`, legges `/etc/apt/sources.list.d/proxmox.sources` inn (PVE 8: `pve-no-subscription.list`).
+
+Bare dette, uten noe annet: `ringsdr-oppdater-vert --kilder`.
 
 ## Innstillinger
 
@@ -47,6 +54,7 @@ Er en kjerne festet med `proxmox-boot-tool kernel pin`, vil skriptet tro at den 
 ```bash
 ringsdr-oppdater-vert --sjekk          # sist oppdatert, mottakere i bruk, pakker som venter
 ringsdr-oppdater-vert --nå             # oppdater nå, selv om det ikke har gått en uke
+ringsdr-oppdater-vert --kilder         # bare ordne pakkekildene
 journalctl -u ringsdr-oppdater-vert    # hva timeren har gjort
 systemctl list-timers ringsdr-oppdater-vert.timer
 ```
