@@ -8,7 +8,8 @@ som er frekvensen i Hz (se docs/lydstrom.md).
 Strømmen startes når ``should_listen`` sier ja, altså 60 minutter før
 starttid eller når ringen startes, og stoppes 30 minutter etter at ringen
 er avsluttet, eller 1 time etter starttid om den aldri startet. Går
-to ringer på samme frekvens samtidig, deler de strømmen.
+to ringer på samme frekvens samtidig, deler de strømmen. Flyttes en ring til
+en annen frekvens, stoppes den gamle strømmen og en ny startes på den nye.
 
 Selve kjeden (tune, pcmrecord og ffmpeg) er ``scripts/ring-til-icecast.sh``.
 Agenten starter ett skript per strøm og starter det på nytt hvis det dør.
@@ -142,7 +143,7 @@ class StreamManager:
         for mount in list(self.running):
             r = self.running[mount]
             if mount not in wanted:
-                log.info("stopper %s (%s): ringen er over", mount, r.spec.title)
+                log.info("stopper %s (%s): ringen er over eller flyttet", mount, r.spec.title)
                 if r.proc is not None and not self.dry_run:
                     self._stop(r.proc)
                 del self.running[mount]
