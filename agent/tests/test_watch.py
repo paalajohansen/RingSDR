@@ -2,6 +2,7 @@ import unittest
 from datetime import datetime, timedelta, timezone
 
 from ringsdr.plan import parse_session
+from ringsdr.streams import StreamManager
 from ringsdr.watch import RingWatcher, merge_active
 
 
@@ -81,6 +82,41 @@ class WatcherTest(unittest.TestCase):
         client.today_items = [item(1, "ended")]
         w = RingWatcher(client)
         self.assertIsNone(w.poll()[0].ended_at)
+
+    def test_frequency_change_while_active(self):
+        t = [0.0]
+        client = FakeClient()
+        client.today_items = [{**item(1, "active"), "freq_mhz": 5.346}]
+        w = RingWatcher(client, clock=lambda: t[0])
+        now = datetime(2026, 11, 29, 19, 5, tzinfo=timezone.utc)
+        started, stopped = [], []
+
+        class Proc:
+            def poll(self):
+                return None
+
+        def launch(spec):
+            started.append((spec.mount, spec.ssrc, spec.mode))
+            return Proc()
+
+        m = StreamManager(launch, stopped.append)
+        m.step(w.poll(), now)
+        client.active_items = [{"ring": {"id": 1, "name": "Ring 1", "freq_mhz": 5.347, "mode": "SSB"},
+                                "date": "2026-11-29", "status": "active"}]
+        t[0] += 60
+        m.step(w.poll(), now)  # neste minutt, lenge før neste /today
+        self.assertEqual(client.calls, ["today", "active"])
+        self.assertEqual(started, [("5346.mp3", 5_346_000, "usb"), ("5347.mp3", 5_347_000, "usb")])
+        self.assertEqual(len(stopped), 1)
+        self.assertEqual(list(m.running), ["5347.mp3"])
+        # Ringen avsluttes: strømmen går videre på den nye frekvensen.
+        client.active_items = []
+        t[0] += 60
+        self.assertEqual(w.poll()[0].freq_hz, 5_347_000)
+
+    def test_active_without_frequency_keeps_ours(self):
+        merged = merge_active([parse_session(item(1))], [parse_session({"id": 1, "status": "active"})])
+        self.assertEqual((merged[0].freq_hz, merged[0].mode, merged[0].status), (3_650_000, "SSB", "active"))
 
     def test_active_ring_not_in_today_is_added(self):
         merged = merge_active([parse_session(item(1))], [parse_session(item(9, "active"))])

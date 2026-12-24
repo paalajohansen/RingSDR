@@ -4,6 +4,8 @@
 * Om en ring er startet eller avsluttet, sjekkes hvert minutt med ``/active``.
 * Hver runde sender bare én forespørsel. Er det tid for ``/today``, hentes den
   i stedet for ``/active``, fordi den også har statusen til alle ringene.
+* Flyttes en ring til en annen frekvens mens den pågår, står den nye
+  frekvensen i ``/active``. Da følger strømmen med innen et minutt.
 * Når en ring vi så som aktiv er avsluttet, husker vi tidspunktet
   (``ended_at``), så strømmen kan gå 30 minutter til. API-et har ingen
   sluttid.
@@ -27,15 +29,17 @@ def merge_active(sessions: list[RingSession], active: list[RingSession],
                  now: Optional[datetime] = None) -> list[RingSession]:
     """Oppdater statusen etter svaret fra /active.
 
-    Ringer i /active pågår. En ring vi trodde pågikk, men som ikke er der
+    Ringer i /active pågår, og frekvens og modus tas derfra, så en ring som
+    flyttes underveis, følges. Mangler feltene, beholdes de vi har. En ring vi trodde pågikk, men som ikke er der
     lenger, er avsluttet (``ended_at`` blir ``now``). Planlagte ringer som
     ikke er startet, er uendret.
     """
     active_by_id = {s.ring_id: s for s in active}
     out = []
     for s in sessions:
-        if s.ring_id in active_by_id:
-            out.append(replace(s, status="active"))
+        a = active_by_id.get(s.ring_id)
+        if a is not None:
+            out.append(replace(s, status="active", freq_hz=a.freq_hz or s.freq_hz, mode=a.mode or s.mode))
         elif s.status == "active":
             out.append(replace(s, status="ended", ended_at=s.ended_at or now))
         else:

@@ -32,7 +32,7 @@ Tid       Frekvens  Modus     Status     Lytt Ring
 - **Om ringene pågår** sjekkes hvert minutt med `/active`. Hvert 10. minutt brukes `/today` i stedet, fordi den også har statusen. Det blir én forespørsel i minuttet, aldri to.
 - `active --watch` og `ring … --watch` spør én gang i minuttet.
 
-En ring som noen starter tidlig, oppdages derfor innen et minutt.
+En ring som noen starter tidlig, oppdages derfor innen et minutt. Det samme gjelder en ring som flyttes til en annen frekvens mens den pågår: Agenten stopper strømmen på den gamle frekvensen (`5346.mp3`) og starter en ny på den nye (`5347.mp3`). Flyttes ringen før den er startet, oppdages det innen 10 minutter.
 
 Ringer utenfor 1–30 MHz, for eksempel på 2 m, hoppes over, fordi RX-888 bare dekker dette området (se `docs/maskinvare.md`). De vises med `nei*` og får ingen egen stream.
 
